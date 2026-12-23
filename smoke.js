@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const port=19283
 const admin={email:'admin@example.test',password:'test-admin-only'}
-const child=require('node:child_process').spawn(process.execPath,['server.js'],{stdio:'inherit',env:{...process.env,PORT:port,DB_PATH:':memory:',AI_KEY:'',GROQ_API_KEY:'',ADMIN_EMAIL:admin.email,ADMIN_PASSWORD:admin.password}})
+const child=require('node:child_process').spawn(process.execPath,['server.js'],{stdio:'inherit',env:{...process.env,TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',PORT:port,DB_PATH:':memory:',AI_KEY:'',GROQ_API_KEY:'',ADMIN_EMAIL:admin.email,ADMIN_PASSWORD:admin.password}})
 const root='http://127.0.0.1:'+port
 const match='matches/demo/'
 async function api(path,data,token,status=200){

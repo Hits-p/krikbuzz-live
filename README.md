@@ -30,3 +30,8 @@ Voice Q&A works in supported browsers on HTTPS or localhost. Sign in and tap Rec
 Use HTTPS or localhost. Open the match online once and wait for Offline ready and a score. Install app opens the available browser prompt or instructions. The latest innings is stored in this browser. Reload offline to see the saved scorecard and analytics. Live actions require a connection.
 
 Sign in and choose Wicket alerts for one hour on this device. Allow notifications when prompted. Use the same control to opt out. Push requires browser and OS support. Before public deployment set VAPID_SUBJECT to your real HTTPS contact page or mailto address instead of the placeholder. Keep the SQLite volume private and persistent. Test a real wicket with the tab in the background.
+
+## Optional Turso storage
+Set TURSO_DATABASE_URL and TURSO_AUTH_TOKEN together as private hosting variables. Use a dedicated libSQL database and one simulator instance. Set TURSO_REPLICA_PATH to a fresh writable filename such as /tmp/krikbuzz-replica.db on Render. Local development defaults to SQLite. Keep the local simulator disconnected from production.
+
+Setup-Turso.cmd saves credentials in ignored .env.turso for the one-time import. Only use a trusted, consistent SQLite snapshot. Run node --env-file=.env.turso migrate.js PATH_TO_SNAPSHOT before the first deployment. The importer refuses a nonempty destination. It excludes login sessions, notification subscriptions and push credentials. If interrupted, use a fresh database and verify row counts before switching. Users must sign in again. Do not attach the same database to multiple simulator processes.

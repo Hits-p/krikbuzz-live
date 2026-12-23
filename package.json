@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node push.test.js && node voice.test.js && node recap.test.js && node scorecard.test.js && node groq.test.js && node smoke.js",
+    "test": "node push.test.js && node voice.test.js && node recap.test.js && node scorecard.test.js && node groq.test.js && node smoke.js && node restart.test.js",
     "start": "node --env-file-if-exists=.env server.js"
   },
   "keywords": [],
@@ -12,6 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "libsql": "^0.5.29",
     "web-push": "^4.0.0",
     "ws": "^8.23.4"
   }

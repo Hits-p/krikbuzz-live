@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const {spawn}=require('node:child_process')
 const local=!process.argv[2]
 const root=local?'http://127.0.0.1:19286':new URL(process.argv[2]).origin
-const child=local?spawn(process.execPath,['server.js'],{stdio:'inherit',env:{...process.env,TEST_CLOCK:'1',PORT:19286,DB_PATH:':memory:',GROQ_API_KEY:'',AI_KEY:'',ADMIN_EMAIL:''}}):null
+const child=local?spawn(process.execPath,['server.js'],{stdio:'inherit',env:{...process.env,TURSO_DATABASE_URL:'',TURSO_AUTH_TOKEN:'',TEST_CLOCK:'1',PORT:19286,DB_PATH:':memory:',GROQ_API_KEY:'',AI_KEY:'',ADMIN_EMAIL:''}}):null
 const sockets=[]
 const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 async function get(path){
@@ -19,7 +19,7 @@ function stream(since){
  })
  ws.onmessage=e=>{
  const b=JSON.parse(e.data)
- if(b.type==='ball')events.push({seq:b.seq,sent:local?b.tick:b.sentAt,at:local?Number(process.hrtime.bigint())/1e6:Date.now()})
+ if(b.type==='ball')events.push({seq:b.seq,sent:local?b.tick:b.sentAt,at:Number(process.hrtime.bigint())/1e6})
  }
  sockets.push(ws)
  return {ws,opened,events}
@@ -40,7 +40,20 @@ async function run(){
  const since=await head()
  const clients=Array.from({length:50},()=>stream(since))
  await Promise.all(clients.map(c=>c.opened))
- const first=await head()+1
+ // A request returning sequence N started before N+1 was generated.
+ // Use that local time to bound latency without trusting clock sync.
+ const bounds=new Map()
+ const first=await head()+(local?1:2)
+ if(!local){
+ const end=Date.now()+23000
+ while(Date.now()<end){
+ const started=Number(process.hrtime.bigint())/1e6
+ const current=await head()
+ bounds.set(current+1,started)
+ if(current>=first+4)break
+ await sleep(70)
+ }
+ }
  await until(()=>clients.every(c=>c.events.at(-1)?.seq>=first+4))
  const delays=[]
  for(const {events} of clients){
@@ -49,7 +62,7 @@ async function run(){
  assert.equal(live.length,5)
  for(const [i,e] of live.entries()){
  if(i)assert.ok(e.sent-live[i-1].sent<=3000,'Simulator interval exceeded 3 seconds')
- delays.push(e.at-e.sent)
+ delays.push(e.at-(local?e.sent:bounds.get(e.seq)))
  }
  }
  const last=clients[0].events.at(-1).seq
@@ -62,7 +75,7 @@ async function run(){
  assert.deepEqual(reconnect.events.slice(0,3).map(b=>b.seq),[last+1,last+2,last+3])
  assert.deepEqual(history.balls.slice(0,3).map(b=>b.seq),[last+1,last+2,last+3])
  delays.sort((a,b)=>a-b)
- console.log({root,clients:50,deliveries:delays.length,minMs:delays[0],p95ms:delays[237],maxMs:delays.at(-1),replay:'ordered + live'})
+ console.log({root,measurement:local?'local':'remote upper bound',clients:50,deliveries:delays.length,minMs:delays[0],p95ms:delays[237],maxMs:delays.at(-1),replay:'ordered + live'})
  assert.ok(delays[0]>=0&&delays.at(-1)<1000,'Latency or clock skew outside threshold')
 }
 run().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{

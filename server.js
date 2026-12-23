@@ -1,10 +1,11 @@
-const {DatabaseSync}=require('node:sqlite')
+const openDatabase=require('./database')
 const {randomBytes,scrypt,timingSafeEqual,createHash}=require('node:crypto')
 const derive=require('node:util').promisify(scrypt)
 const {WebSocketServer}=require('ws')
 const env=process.env
-const db=new DatabaseSync(env.DB_PATH||'match.db')
-db.exec('PRAGMA journal_mode=WAL;'+
+const db=openDatabase()
+if(!env.TURSO_DATABASE_URL)db.exec('PRAGMA journal_mode=WAL')
+db.exec(
  'CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,email UNIQUE,name,salt,hash,role);'+
  'CREATE TABLE IF NOT EXISTS sessions(token PRIMARY KEY,uid,expires);'+
  'CREATE TABLE IF NOT EXISTS balls(seq INTEGER PRIMARY KEY,data);'+
@@ -81,15 +82,20 @@ function deliver(){
  runRate:legalBalls?+(score*6/legalBalls).toFixed(2):0,
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
  if(env.TEST_CLOCK==='1')b.tick=Number(process.hrtime.bigint())/1e6
- db.exec('BEGIN')
- sql('INSERT INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b))
  const settle=end||(legal&&legalBalls%6===0)
+ if(settle)db.exec('BEGIN IMMEDIATE')
+ try{
+ sql('INSERT INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b))
  if(settle){
  const index=overRuns<=5?0:overRuns<=10?1:2
  buckets.forEach((x,i)=>sql('UPDATE picks SET points=? WHERE innings=? AND overNo=? AND bucket=?').run([10,3,0][Math.abs(i-index)],innings,over,x))
  if(end)sql('DELETE FROM picks WHERE innings=? AND overNo>?').run(innings,over)
- }
  db.exec('COMMIT')
+ }
+ }catch(error){
+ if(settle)try{db.exec('ROLLBACK')}catch{}
+ throw error
+ }
  last=b
  broadcast(b)
  if(b.result==='W')setImmediate(()=>alerts.wicket(b).catch(()=>console.warn('Wicket delivery failed')))

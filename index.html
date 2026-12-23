@@ -16,7 +16,7 @@
 <div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
 </article><aside>
 <section id=predict><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
-<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button class=dark>Ask</button></form><p id=answer role=status></p><div id=mode></div></section>
+<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button class=dark>Ask</button></form><p id=answer role=status></p><div id=mode></div><small id=privacy></small></section>
 <section id=fans><h2><svg viewBox="0 0 24 24"><path d="M4 17Q2 15 2 11a10 9 0 1 1 10 9l-4-1-5 2zM7 10h10m-10 4h6"/></svg>Fan chat</h2><div id=messages></div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
 <section id=rank><h2><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 7 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</h2><div id=leaders></div></section>
 </aside></div></main>
@@ -84,7 +84,7 @@ function render(){
  $('next').textContent='How many runs in over '+next.over+'?'
  highlight()
  $('feed').replaceChildren(...balls.slice(-40).reverse().map(x=>{
- const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',x.commentary));return row
+ const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',x.commentary+(x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
  }))
 }
 const pickKey=t=>'pick-'+session?.user.id+'-'+t.innings+'-'+t.over
@@ -98,7 +98,7 @@ for(const kind of ['ask','chat'])$(kind).onsubmit=async e=>{
  const input=e.target.elements[0],ask=kind==='ask'
  if(ask)$('answer').textContent='Checking this innings…'
  try{const r=await api(base+kind,ask?{question:input.value||input.placeholder}:{text:input.value})
- if(ask)$('answer').textContent=r.answer;else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}
+ if(ask)$('answer').textContent=r.answer+' · '+(r.source==='groq'?'Groq + scorecard':'Local scorecard');else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}
 }
 function board(rows){$('leaders').replaceChildren(...rows.map((u,i)=>node('p',(i+1)+'. '+u.name+' · '+u.points+' pts')));if(!rows.length)$('leaders').textContent='Scores appear after a predicted over.'}
 let chat=[]
@@ -109,10 +109,17 @@ function messages(rows){
  el.scrollTop=el.scrollHeight
 }
 function add(b){if(b.seq>seq){seq=b.seq;balls.push(b);if(b.innings!==balls[0].innings)balls=balls.filter(x=>x.innings===b.innings)}}
+function showMode(m){
+ $('mode').textContent=m.ai?'Groq · '+m.state+' · Current innings':'Local mode · Current innings only'
+ $('privacy').textContent=m.ai?'Questions and chat go to Groq. Avoid sensitive details.':'Local word filter only.'
+}
+setInterval(async()=>{
+ if(!document.hidden)try{showMode((await api('/api/matches')).matches[0])}catch{}
+},15000)
 async function connect(){
  try{
  const m=(await api('/api/matches')).matches[0]
- $('mode').textContent=m.ai?'AI enabled · Current innings':'Local mode · Current innings only'
+ showMode(m)
  if(!seq){
  const since=m.last.seq-m.last.deliveryCount
  const history=await api(base+'balls?since='+since)
@@ -128,7 +135,7 @@ async function connect(){
  ws.onmessage=e=>{
  const b=JSON.parse(e.data)
  if(b.type==='ball')add(b)
- if(b.type==='commentary'){const x=balls.find(x=>x.seq===b.seq);if(x)x.commentary=b.commentary}
+ if(b.type==='commentary'){const x=balls.find(x=>x.seq===b.seq);if(x)Object.assign(x,{commentary:b.commentary,source:b.source})}
  if(b.type==='board')return board(b.leaderboard)
  if(b.type==='chat')return messages([...chat,b])
  render()

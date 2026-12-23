@@ -127,15 +127,26 @@ function showMode(m){
  $('mode').textContent=m.ai?'Groq · '+m.state+' · Current innings':'Local mode · Current innings only'
  $('privacy').textContent=m.ai?'Groq receives questions, chat and voice clips. Recording stops and sends after 15s. Cancel before then to discard.':'Local word filter only.'
 }
+// Detect stale sockets in background tabs and refresh provider status.
 setInterval(async()=>{
- if(!document.hidden)try{showMode((await api('/api/matches')).matches[0])}catch{}
-},15000)
+ if(!navigator.onLine||socket?.readyState!==WebSocket.OPEN)return
+ try{
+ const m=(await api('/api/matches')).matches[0]
+ showMode(m)
+ if(m.last.seq>seq+1)socket.close()
+ }catch{}
+},45000)
 let socket,retryTimer,watchdog
 async function connect(){
  clearTimeout(retryTimer)
  if(!navigator.onLine)return retry()
+ const wake=setTimeout(()=>{
+ $('status').textContent='Waking server…'
+ $('offline').textContent='Starting the free server. This can take about a minute. '+(seq?'Showing the saved score until then.':'This page will update automatically.')
+ },4000)
  try{
  const m=(await api('/api/matches')).matches[0]
+ clearTimeout(wake)
  showMode(m)
  if(seq>m.last.seq||balls.at(-1)?.innings!==m.last.innings||!seq){
  const since=m.last.seq-m.last.deliveryCount
@@ -167,7 +178,7 @@ async function connect(){
  render()
  }
  ws.onclose=retry
- }catch{retry()}
+ }catch{clearTimeout(wake);retry()}
 }
 function retry(){
  clearTimeout(watchdog);clearTimeout(retryTimer)

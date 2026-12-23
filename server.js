@@ -54,7 +54,7 @@ const buckets=['0-5','6-10','11+']
 const board=()=>sql('SELECT uid,name,sum(points) points FROM picks JOIN users ON uid=id WHERE points IS NOT NULL GROUP BY uid ORDER BY points DESC,uid').all()
 const history=since=>sql('SELECT data FROM balls WHERE seq>? ORDER BY seq').all(since).map(r=>JSON.parse(r.data))
 let last=JSON.parse(sql('SELECT data FROM balls ORDER BY seq DESC LIMIT 1').get()?.data||'null')
-if(last)last.deliveryCount=sql("SELECT count(*) n FROM balls WHERE json_extract(data,'$.innings')=?").get(last.innings).n
+if(last&&!last.deliveryCount)last.deliveryCount=sql("SELECT count(*) n FROM balls WHERE json_extract(data,'$.innings')=?").get(last.innings).n
 function target(){
  if(!last)return {innings:1,over:1}
  return last.end||last.over===20?{innings:last.innings+1,over:1}:{innings:last.innings,over:last.over+1}
@@ -70,7 +70,30 @@ async function narrate(b){
 }
 const cricket=require('./scorecard')
 const players=[cricket.teams.IND,cricket.teams.AUS]
+const insertBall='INSERT OR IGNORE INTO balls VALUES(?,?)'
+const localInsert=sql(insertBall)
+// One primary round trip. The trigger settles any predictions in this write.
+async function persist(b){
+ const data=JSON.stringify(b)
+ if(!env.TURSO_DATABASE_URL)return localInsert.run(b.seq,data).changes
+ const response=await fetch(env.TURSO_DATABASE_URL.replace('libsql:','https:')+'/v2/pipeline',{
+ method:'POST',redirect:'error',signal:AbortSignal.timeout(4000),
+ headers:{Authorization:'Bearer '+env.TURSO_AUTH_TOKEN,'Content-Type':'application/json'},
+ body:JSON.stringify({requests:[{type:'execute',stmt:{sql:insertBall,args:[
+ {type:'integer',value:String(b.seq)},{type:'text',value:data}
+ ]}},{type:'close'}]})
+ })
+ if(!response.ok)throw Error('Cloud write failed')
+ const count=(await response.json()).results[0].response?.result?.affected_row_count
+ if(count!==0&&count!==1)throw Error('Cloud write not confirmed')
+ return count
+}
+let inFlight
 function deliver(){
+ if(!inFlight)inFlight=deliverOne().finally(()=>{inFlight=null})
+ return inFlight
+}
+async function deliverOne(){
  const p=last?.end?null:last
  const innings=p?.innings??(last?.innings||0)+1
  const side=(innings-1)%2
@@ -97,7 +120,7 @@ function deliver(){
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
  if(env.TEST_CLOCK==='1')b.tick=Number(process.hrtime.bigint())/1e6
  const settle=end||(legal&&legalBalls%6===0)
- if(!sql('INSERT OR IGNORE INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b)).changes){
+ if(!await persist(b)){
  // During a rolling deploy the old process can still be writing.
  db.sync?.()
  for(const saved of history(b.seq-1)){last=saved;broadcast(saved)}
@@ -105,6 +128,8 @@ function deliver(){
  }
  last=b
  broadcast(b)
+ // Refresh before the next request can read the local scorecard.
+ if(env.TURSO_DATABASE_URL)db.sync()
  if(b.result==='W')setImmediate(()=>alerts.wicket(b).catch(()=>console.warn('Wicket delivery failed')))
  if(end)recaps.enqueue(b)
  if(settle)broadcast({type:'board',leaderboard:board()})
@@ -159,7 +184,7 @@ async function route(req,url,body){
  if(req.method==='GET'){
  if(path==='/api/health')return {status:'ok'}
  if(path==='/api/matches/demo/push')return {publicKey:alerts.publicKey}
- if(path==='/api/matches')return {matches:[{id:'demo',last,next:target(),...groq.status()}]}
+ if(path==='/api/matches')return {serverTime:Date.now(),matches:[{id:'demo',last,next:target(),...groq.status()}]}
  if(path==='/api/matches/demo/summary')return {recap:recaps.latest()}
  if(path==='/api/matches/demo/scorecard')return cricket.scorecard(history(last.seq-last.deliveryCount))
  if(path==='/api/matches/demo/balls')return {balls:history(Number(url.searchParams.get('since'))||0)}
@@ -176,6 +201,7 @@ async function route(req,url,body){
  case 'push':return alerts.subscribe(u.id,body)
  case 'simulate':check(u.role==='admin',403,'Admin only');return deliver()
  case 'predictions':{
+ if(inFlight)await inFlight
  const {innings,over,bucket}=body,t=target()
  check(buckets.includes(bucket),400,'Unknown bucket')
  check(innings===t.innings&&over===t.over,409,'Over locked. Try the next over.')
@@ -248,10 +274,11 @@ async function start(){
  const salt=random()
  sql("INSERT INTO users(email,name,salt,hash,role) VALUES(?,'Admin',?,?,'admin') ON CONFLICT(email) DO UPDATE SET salt=excluded.salt,hash=excluded.hash WHERE role='admin'").run(env.ADMIN_EMAIL.toLowerCase(),salt,await derive(env.ADMIN_PASSWORD,salt,64))
  }
- server.listen(env.PORT||3000,()=>{
  recaps.restore(last)
- deliver()
- setInterval(deliver,2700)
+ await deliver()
+ server.listen(env.PORT||3000,()=>{
+ const tick=()=>deliver().catch(()=>console.warn('Delivery delayed, retrying next tick'))
+ setInterval(tick,2500)
  })
 }
 start()

@@ -10,7 +10,7 @@ Choose Sign in → Create account. Use a unique email and 8+ character password.
 - Bearer sessions last 24 hours. Read endpoints and ball streams are public. Sign in for writes. Admin simulate adds one delivery.
 - AI usage log — Codex generated the initial implementation, smoke test and docs. Review each function and record your own changes and testing before submission.
 - Groq handles commentary, intent classification and chat moderation. Local rules are used without credentials.
-- No Redis, push or offline PWA. GET /api/matches/demo/summary returns the latest completed innings recap with three scorecard highlights. Groq writes the summary and selects highlights. A local recap remains available during outages. Browser accessibility and load testing pending.
+- Single server, no Redis. GET /api/matches/demo/summary returns the latest completed innings recap with three scorecard highlights. Groq writes the summary and selects highlights. A local recap remains available during outages. Browser accessibility and load testing pending.
 
 ## Deployment
 Use one always-on Node web service with WebSocket upgrades, HTTPS and a persistent disk. Set DB_PATH to a writable file on that disk. Use npm ci and npm start. Keep secrets in host environment settings. Test signup, duplicate picks, abusive chat, unsupported questions and offline reconnect in incognito. Keep the service running through January 31. Create a disposable fan login for reviewers and document it before submitting.
@@ -25,3 +25,8 @@ Use one always-on Node web service with WebSocket upgrades, HTTPS and a persiste
 GET /api/matches/demo/scorecard returns the live innings. Five bowlers rotate in order. Older deliveries use the same inferred rotation. All simulated wickets credit the bowler. Balls faced exclude wides. Legal deliveries exclude wides and no-balls. Scoreless wickets count as dots.
 
 Voice Q&A works in supported browsers on HTTPS or localhost. Sign in and tap Record question. Speak in English, then stop to send the clip to Groq Whisper. Recording automatically sends at 15 seconds. Cancel earlier to discard. Edit the transcript before pressing Ask. Read aloud uses browser speech synthesis where supported.
+
+## Offline PWA and wicket alerts
+Use HTTPS or localhost. Open the match online once and wait for Offline ready and a score. Install app opens the available browser prompt or instructions. The latest innings is stored in this browser. Reload offline to see the saved scorecard and analytics. Live actions require a connection.
+
+Sign in and choose Wicket alerts for one hour on this device. Allow notifications when prompted. Use the same control to opt out. Push requires browser and OS support. Before public deployment set VAPID_SUBJECT to your real HTTPS contact page or mailto address instead of the placeholder. Keep the SQLite volume private and persistent. Test a real wicket with the tab in the background.

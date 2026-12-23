@@ -11,6 +11,7 @@ db.exec('PRAGMA journal_mode=WAL;'+
  'CREATE TABLE IF NOT EXISTS picks(uid,innings,overNo,bucket,points,PRIMARY KEY(uid,innings,overNo));'+
  'CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY,uid,text,time);')
 const sql=q=>db.prepare(q)
+const alerts=require('./push')(db)
 const hub=new WebSocketServer({noServer:true,maxPayload:1024})
 function send(c,event){
  if(c.bufferedAmount>1000000)return c.terminate()
@@ -73,6 +74,7 @@ function deliver(){
  db.exec('COMMIT')
  last=b
  broadcast(b)
+ if(b.result==='W')setImmediate(()=>alerts.wicket(b).catch(()=>console.warn('Wicket delivery failed')))
  if(end)recaps.enqueue(b)
  if(settle)broadcast({type:'board',leaderboard:board()})
  void narrate(b)
@@ -125,6 +127,7 @@ async function route(req,url,body){
  const path=url.pathname
  if(req.method==='GET'){
  if(path==='/api/health')return {status:'ok'}
+ if(path==='/api/matches/demo/push')return {publicKey:alerts.publicKey}
  if(path==='/api/matches')return {matches:[{id:'demo',last,next:target(),...groq.status()}]}
  if(path==='/api/matches/demo/summary')return {recap:recaps.latest()}
  if(path==='/api/matches/demo/scorecard')return cricket.scorecard(history(last.seq-last.deliveryCount))
@@ -139,6 +142,7 @@ async function route(req,url,body){
  check(u,401,'Please sign in')
  switch(path.slice('/api/matches/demo/'.length)){
  case 'transcribe':return transcribe(req,u.id)
+ case 'push':return alerts.subscribe(u.id,body)
  case 'simulate':check(u.role==='admin',403,'Admin only');return deliver()
  case 'predictions':{
  const {innings,over,bucket}=body,t=target()
@@ -169,6 +173,11 @@ async function route(req,url,body){
  }
 }
 const assets=new Map([
+ ['/sw.js',['sw.js','text/javascript']],
+ ['/pwa.js',['pwa.js','text/javascript']],
+ ['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json']],
+ ['/icon192.png',['icon192.png','image/png']],
+ ['/icon512.png',['icon512.png','image/png']],
  ['/voice.js',['voice.js','text/javascript; charset=utf-8']],
  ['/scorecard.js',['scorecard.js','text/javascript; charset=utf-8']],
  ['/scoreview.js',['scoreview.js','text/javascript; charset=utf-8']],

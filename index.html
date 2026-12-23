@@ -1,11 +1,16 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Krikbuzz Live</title>
 <link rel=stylesheet href="/style.css">
+<link rel=manifest href="/manifest.webmanifest">
+<link rel=apple-touch-icon href="/icon192.png">
+<meta name=theme-color content="#101932">
 <body id=top>
 <header><div class="wrap row"><a href="#top" class=brand><svg viewBox="0 0 36 36" width="35"><circle cx="18" cy="18" r="17" fill="#ff593b"/><path d="M6 6Q13 23 30 30M9 4Q16 21 32 27" fill="none" stroke="white" stroke-width="2"/></svg>Krikbuzz <em>Live</em></a>
 <nav><a href="#top">Match</a><a href="#predict">Predict</a><a href="#fans">Chat</a><a href="#rank">Ranks</a></nav>
 <div class=row><button id=theme aria-label="Toggle dark mode">☾</button><button id=login>Sign in</button></div></div></header>
 <main class=wrap>
 <div class="row title"><h1>India <span>vs</span> Australia</h1><small id=status>Connecting…</small></div>
+<div class=appTools><button id=alerts>Wicket alerts · 1h</button><button id=install>Install app</button><small id=offlineReady></small></div>
+<div id=appHint role=status></div><div hidden id=offline role=status></div>
 <div class=grid><article>
 <section class=hero><div class=scene>
 <div class="row meta"><small class=live>● LIVE</small> T20 &nbsp; / &nbsp; <span id=innings>Simulation</span></div>
@@ -28,7 +33,7 @@
 </aside></div></main>
 
 <dialog><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname></label><label>Email<input id=email type=email required></label><label>Password<input id=password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
-<script src="/voice.js"></script><script src="/scorecard.js"></script><script src="/scoreview.js"></script>
+<script src="/pwa.js"></script><script src="/voice.js"></script><script src="/scorecard.js"></script><script src="/scoreview.js"></script>
 <script>
 const $=id=>document.getElementById(id), base='/api/matches/demo/',dialog=document.querySelector('dialog')
 let session=JSON.parse(localStorage.session||'null'),signup=false,balls=[],seq=0,next,timer
@@ -47,7 +52,11 @@ function setUser(s){
  $('login').title=s?s.user.name:'Sign in'
  highlight()
 }
-$('login').onclick=()=>session?setUser(null):dialog.showModal()
+$('login').onclick=()=>{
+ if(!session)return dialog.showModal()
+ if(localStorage.wicketUntil)pwa.disable().catch(()=>notice('Check notification settings to disable alerts.'))
+ setUser(null)
+}
 $('close').onclick=()=>dialog.close()
 $('toggle').onclick=()=>{
  signup=!signup;$('display').hidden=!signup;$('nickname').required=signup
@@ -121,36 +130,52 @@ function showMode(m){
 setInterval(async()=>{
  if(!document.hidden)try{showMode((await api('/api/matches')).matches[0])}catch{}
 },15000)
+let socket,retryTimer,watchdog
 async function connect(){
+ clearTimeout(retryTimer)
+ if(!navigator.onLine)return retry()
  try{
  const m=(await api('/api/matches')).matches[0]
  showMode(m)
- if(!seq){
+ if(seq>m.last.seq||balls.at(-1)?.innings!==m.last.innings||!seq){
  const since=m.last.seq-m.last.deliveryCount
  const history=await api(base+'balls?since='+since)
+ balls=[];seq=0
  history.balls.forEach(add)
+ pwa.save()
  render()
  }
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?matchId=demo&since='+seq)
+ socket=ws
+ const alive=()=>{clearTimeout(watchdog);watchdog=setTimeout(()=>ws.close(),13000)}
+ alive()
  ws.onopen=()=>{
  api(base+'summary').then(r=>showRecap(r.recap)).catch(()=>notice('Recap unavailable'))
- $('status').textContent='● Connected'
+ pwa.connected(true)
  api(base+'chat').then(r=>messages(r.messages)).catch(()=>notice('Chat unavailable'))
  api(base+'leaderboard').then(r=>board(r.leaderboard)).catch(()=>notice('Leaderboard unavailable'))
  }
  ws.onmessage=e=>{
+ alive()
  const b=JSON.parse(e.data)
  if(b.type==='recap')return showRecap(b.recap)
  if(b.type==='ball')add(b)
  if(b.type==='commentary'){const x=balls.find(x=>x.seq===b.seq);if(x)Object.assign(x,{commentary:b.commentary,source:b.source})}
  if(b.type==='board')return board(b.leaderboard)
  if(b.type==='chat')return messages([...chat,b])
+ if(b.type==='ball'||b.type==='commentary')pwa.save()
  render()
  }
  ws.onclose=retry
  }catch{retry()}
 }
-function retry(){$('status').textContent='Reconnecting…';setTimeout(connect,1600)}
+function retry(){
+ clearTimeout(watchdog);clearTimeout(retryTimer)
+ pwa.connected(false)
+ if(navigator.onLine)retryTimer=setTimeout(connect,2500)
+}
+window.addEventListener('offline',()=>{socket?.close();retry()})
+window.addEventListener('online',()=>{if(!socket||socket.readyState>=2)connect()})
 function selectTab(panel){
  for(const btn of document.querySelectorAll('[data-panel]')){
  const active=btn.dataset.panel===panel
@@ -173,5 +198,9 @@ theme(localStorage.theme==='night')
 window.onhashchange=navigation
 navigation()
 selectTab('feed')
-setUser(session);connect()
+const pwa=setupPwa()
+setUser(session)
+pwa.restore()
+pwa.connected(false)
+connect()
 </script></html>

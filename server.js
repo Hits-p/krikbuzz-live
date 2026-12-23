@@ -12,6 +12,20 @@ db.exec(
  'CREATE TABLE IF NOT EXISTS picks(uid,innings,overNo,bucket,points,PRIMARY KEY(uid,innings,overNo));'+
  'CREATE TABLE IF NOT EXISTS chat(id INTEGER PRIMARY KEY,uid,text,time);')
 const sql=q=>db.prepare(q)
+// A trigger keeps scoring atomic with the ball without extra cloud round trips.
+db.exec(`CREATE TRIGGER IF NOT EXISTS settle_over AFTER INSERT ON balls
+ WHEN json_extract(NEW.data,'$.end') OR
+ (json_extract(NEW.data,'$.legal') AND json_extract(NEW.data,'$.legalBalls')%6=0)
+ BEGIN
+ UPDATE picks SET points=CASE abs(
+   (CASE bucket WHEN '0-5' THEN 0 WHEN '6-10' THEN 1 ELSE 2 END) -
+   (CASE WHEN json_extract(NEW.data,'$.overRuns')<=5 THEN 0
+         WHEN json_extract(NEW.data,'$.overRuns')<=10 THEN 1 ELSE 2 END))
+   WHEN 0 THEN 10 WHEN 1 THEN 3 ELSE 0 END
+ WHERE innings=json_extract(NEW.data,'$.innings') AND overNo=json_extract(NEW.data,'$.over');
+ DELETE FROM picks WHERE json_extract(NEW.data,'$.end')
+ AND innings=json_extract(NEW.data,'$.innings') AND overNo>json_extract(NEW.data,'$.over');
+ END;`)
 const alerts=require('./push')(db)
 const hub=new WebSocketServer({noServer:true,maxPayload:1024})
 function send(c,event){
@@ -83,18 +97,11 @@ function deliver(){
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
  if(env.TEST_CLOCK==='1')b.tick=Number(process.hrtime.bigint())/1e6
  const settle=end||(legal&&legalBalls%6===0)
- if(settle)db.exec('BEGIN IMMEDIATE')
- try{
- sql('INSERT INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b))
- if(settle){
- const index=overRuns<=5?0:overRuns<=10?1:2
- buckets.forEach((x,i)=>sql('UPDATE picks SET points=? WHERE innings=? AND overNo=? AND bucket=?').run([10,3,0][Math.abs(i-index)],innings,over,x))
- if(end)sql('DELETE FROM picks WHERE innings=? AND overNo>?').run(innings,over)
- db.exec('COMMIT')
- }
- }catch(error){
- if(settle)try{db.exec('ROLLBACK')}catch{}
- throw error
+ if(!sql('INSERT OR IGNORE INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b)).changes){
+ // During a rolling deploy the old process can still be writing.
+ db.sync?.()
+ for(const saved of history(b.seq-1)){last=saved;broadcast(saved)}
+ return last
  }
  last=b
  broadcast(b)

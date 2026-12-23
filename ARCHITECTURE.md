@@ -11,7 +11,7 @@
 1. users stores salts and scrypt hashes. sessions maps hashed bearer tokens to users and expiry. The server reads roles from SQLite on every write.
 2. deliver derives the next snapshot from the latest persisted ball. Wides and no-balls add one extra without consuming a legal delivery. This simulator omits other extras. balls uses seq as the primary key. Each JSON snapshot includes batter totals for direct recovery.
 3. picks has a unique user, innings and over key. The server accepts only the next target. A transaction stores the delivery and settles picks using bucket distance before broadcasting. If an innings ends early, unused future picks are removed.
-4. Replay reads seq greater than the cursor in order. The single Node event loop runs replay synchronously so live ticks cannot interleave. The UI keeps 40 recent deliveries. Slow sockets disconnect above 1 MB queued. Full-history requests can block the process as history grows. Add paged replay and a queue before scaling.
+4. Replay reads 64 deliveries per page, pausing at 256 KB of queued data. Live balls are withheld for that socket until the cursor catches up. Each page checks the current sequence before switching to live. REST history remains unpaginated.
 5. Commentary updates arrive separately by seq. Ask classifies intent and renders numbers from the saved snapshot. Misclassification and generated commentary errors remain possible. Chat history stores accepted messages by user and time. Rate limits are in memory and reset on restart.
 
 ## Trade-offs

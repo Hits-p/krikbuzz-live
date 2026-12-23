@@ -17,7 +17,24 @@ function send(c,event){
  if(c.bufferedAmount>1000000)return c.terminate()
  if(c.readyState===1)c.send(JSON.stringify(event))
 }
-function broadcast(event){for(const c of hub.clients)send(c,event)}
+function broadcast(event){
+ for(const c of hub.clients){
+ if(c.replaying&&event.type==='ball')continue
+ send(c,event)
+ }
+}
+// Fetch bounded pages and catch up to the moving head before switching to live.
+const replayPage=sql('SELECT seq,data FROM balls WHERE seq>? ORDER BY seq LIMIT 64')
+function replay(c,since){
+ if(c.readyState!==1)return
+ c.replaying=true
+ if(c.bufferedAmount>256000)return setTimeout(()=>replay(c,since),30)
+ const page=replayPage.all(since)
+ for(const row of page)c.send(row.data)
+ const cursor=page.at(-1)?.seq??since
+ if(cursor<last.seq)setImmediate(()=>replay(c,cursor))
+ else c.replaying=false
+}
 const buckets=['0-5','6-10','11+']
 const board=()=>sql('SELECT uid,name,sum(points) points FROM picks JOIN users ON uid=id WHERE points IS NOT NULL GROUP BY uid ORDER BY points DESC,uid').all()
 const history=since=>sql('SELECT data FROM balls WHERE seq>? ORDER BY seq').all(since).map(r=>JSON.parse(r.data))
@@ -59,10 +76,11 @@ function deliver(){
  if(result==='W')strike=wickets+1
  if(legal&&runs%2)[strike,partner]=[partner,strike]
  if(legal&&legalBalls%6===0)[strike,partner]=[partner,strike]
- const b={type:'ball',seq:(last?.seq||0)+1,innings,deliveryCount:(p?.deliveryCount||0)+1,team:side?'AUS':'IND',over,legalBalls,legal,runs,result,
+ const b={type:'ball',sentAt:Date.now(),seq:(last?.seq||0)+1,innings,deliveryCount:(p?.deliveryCount||0)+1,team:side?'AUS':'IND',over,legalBalls,legal,runs,result,
  score,wickets,overRuns,end,strike,partner,batter,bowler:cricket.bowlerFor(side?'AUS':'IND',over),stats,overs:Math.floor(legalBalls/6)+'.'+legalBalls%6,
  runRate:legalBalls?+(score*6/legalBalls).toFixed(2):0,
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
+ if(env.TEST_CLOCK==='1')b.tick=Number(process.hrtime.bigint())/1e6
  db.exec('BEGIN')
  sql('INSERT INTO balls VALUES(?,?)').run(b.seq,JSON.stringify(b))
  const settle=end||(legal&&legalBalls%6===0)
@@ -209,7 +227,7 @@ server.on('upgrade',(req,socket,head)=>{
  if(url.pathname!='/ws'||url.searchParams.get('matchId')!=='demo')return socket.destroy()
  hub.handleUpgrade(req,socket,head,c=>{
  c.on('error',()=>c.terminate())
- for(const ball of history(Number(url.searchParams.get('since'))||0))send(c,ball)
+ replay(c,Number(url.searchParams.get('since'))||0)
  })
 })
 async function start(){

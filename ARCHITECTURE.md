@@ -20,3 +20,4 @@ One writer keeps ordering simple. Multiple replicas would need one simulator lea
 
 ## Groq integration
 The server starts generation after broadcasting each delivery. Cached mode shares a pending promise by outcome. Fresh mode calls Groq for each delivery. The server attaches factual labels and stores the source. The UI retains the current innings and displays the latest 40 balls. Questions snapshot the innings before awaiting classification. Only known lookup keys can select answers. Incorrect intent or moderation decisions remain possible. A provider error triggers backoff and may affect all three features.
+After the final delivery, recap.js reads the completed innings by sequence range, saves a fallback in SQLite recaps and publishes it via WebSocket. Groq selects three distinct fact keys and generates prose asynchronously. The selected numbers come from the scorecard. Generated prose can still contain errors. Reconnecting clients fetch the latest saved recap.

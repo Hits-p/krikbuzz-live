@@ -110,6 +110,16 @@ input{font-size:16px;padding-inline:9px}
 @media(prefers-reduced-motion:no-preference){.over i:last-child{animation:pop .28s ease-out}@keyframes pop{from{transform:scale(.65)}}}
 
 /* Match tables and innings analysis */
+#recap{background:linear-gradient(120deg,#8967ff10,transparent 80%),var(--card);padding:19px 22px}
+#recapTitle{font-size:11px;letter-spacing:1.2px;font-weight:700;color:var(--muted)}
+#recapSource{background:var(--mint);color:var(--green);border-radius:12px;padding:4px 10px;font-size:12px}
+#recap h2{margin:8px 0;font-size:21px}
+#recap p{margin:6px 0 14px;line-height:1.6}
+#recap summary{cursor:pointer;font-weight:650;padding:10px 0;border-top:1px solid var(--line)}
+#highlights{margin:0;padding-left:23px;line-height:1.55;font-size:14px}
+#highlights li{padding:3px 0 3px 5px}
+#highlights li::marker{color:var(--accent);font-weight:bold}
+@media(max-width:850px){#recap{order:2;padding:16px}#recap details{font-size:14px}}
 article,aside,#balls{min-width:0}
 #balls table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
 #balls caption,#balls h3{text-align:left;font-size:17px;font-weight:700;margin:20px 0 10px}

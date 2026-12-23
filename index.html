@@ -12,6 +12,12 @@
 <div class=country><span id=flag></span><b id=team>Loading match…</b></div>
 <div id=score aria-live=polite>—</div><div id=details></div>
 </div><div class="row over"><div><small>THIS OVER</small><div id=strip></div></div><b id=total></b></div></section>
+<section id=recap hidden>
+<div class=row><small id=recapTitle></small><strong id=recapSource></strong></div>
+<h2 id=recapScore></h2>
+<p id=recapCopy></p>
+<details open><summary>3 key highlights</summary><ol id=highlights></ol></details>
+</section>
 <section id=balls><div class=tabs><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Analytics</button></div>
 <div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
 </article><aside>
@@ -94,6 +100,18 @@ function messages(rows){
  el.scrollTop=el.scrollHeight
 }
 function add(b){if(b.seq>seq){seq=b.seq;balls.push(b);if(b.innings!==balls[0].innings)balls=balls.filter(x=>x.innings===b.innings)}}
+let latestRecap
+function showRecap(r){
+ if(!r||latestRecap?.innings>r.innings)return
+ if(latestRecap?.innings===r.innings&&latestRecap.source==='groq')return
+ latestRecap=r
+ $('recap').hidden=false
+ $('recapTitle').textContent='INNINGS '+r.innings+' RECAP'
+ $('recapSource').textContent=r.source==='groq'?'✦ Groq AI':'Scorecard'
+ $('recapScore').textContent=r.score
+ $('recapCopy').textContent=r.summary
+ $('highlights').replaceChildren(...r.highlights.map(text=>node('li',text)))
+}
 function showMode(m){
  $('mode').textContent=m.ai?'Groq · '+m.state+' · Current innings':'Local mode · Current innings only'
  $('privacy').textContent=m.ai?'Questions and chat go to Groq. Avoid sensitive details.':'Local word filter only.'
@@ -113,12 +131,14 @@ async function connect(){
  }
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?matchId=demo&since='+seq)
  ws.onopen=()=>{
+ api(base+'summary').then(r=>showRecap(r.recap)).catch(()=>notice('Recap unavailable'))
  $('status').textContent='● Connected'
  api(base+'chat').then(r=>messages(r.messages)).catch(()=>notice('Chat unavailable'))
  api(base+'leaderboard').then(r=>board(r.leaderboard)).catch(()=>notice('Leaderboard unavailable'))
  }
  ws.onmessage=e=>{
  const b=JSON.parse(e.data)
+ if(b.type==='recap')return showRecap(b.recap)
  if(b.type==='ball')add(b)
  if(b.type==='commentary'){const x=balls.find(x=>x.seq===b.seq);if(x)Object.assign(x,{commentary:b.commentary,source:b.source})}
  if(b.type==='board')return board(b.leaderboard)

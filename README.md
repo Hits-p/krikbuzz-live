@@ -10,7 +10,7 @@ Choose Sign in → Create account. Use a unique email and 8+ character password.
 - Bearer sessions last 24 hours. Read endpoints and ball streams are public. Sign in for writes. Admin simulate adds one delivery.
 - AI usage log — Codex generated the initial implementation, smoke test and docs. Review each function and record your own changes and testing before submission.
 - Groq handles commentary, intent classification and chat moderation. Local rules are used without credentials.
-- No Redis, push, offline PWA, voice or AI summaries. Browser accessibility and load testing pending.
+- No Redis, push, offline PWA or voice. GET /api/matches/demo/summary returns the latest completed innings recap with three scorecard highlights. Groq writes the summary and selects highlights. A local recap remains available during outages. Browser accessibility and load testing pending.
 
 ## Deployment
 Use one always-on Node web service with WebSocket upgrades, HTTPS and a persistent disk. Set DB_PATH to a writable file on that disk. Use npm ci and npm start. Keep secrets in host environment settings. Test signup, duplicate picks, abusive chat, unsupported questions and offline reconnect in incognito. Keep the service running through January 31. Create a disposable fan login for reviewers and document it before submitting.
@@ -23,3 +23,4 @@ Use one always-on Node web service with WebSocket upgrades, HTTPS and a persiste
 4. The cached default requests one short reaction per distinct delivery outcome per process and reuses it with the actual batter and outcome. AI replay marks reuse. For a fresh generation per delivery set COMMENTARY_MODE=fresh and restart. Budget about 32,000 requests/day for commentary alone. Check your account at https://console.groq.com/settings/limits. Model defaults to openai/gpt-oss-20b. Set GROQ_MODEL to override.
 5. On timeout or quota exhaustion the live score continues with factual commentary. Questions can fall back to exact local patterns. Chat fails closed when configured. Status reflects the latest provider call. Tests use simulated responses and an isolated server without credentials.
 GET /api/matches/demo/scorecard returns the live innings. Five bowlers rotate in order. Older deliveries use the same inferred rotation. All simulated wickets credit the bowler. Balls faced exclude wides. Legal deliveries exclude wides and no-balls. Scoreless wickets count as dots.
+

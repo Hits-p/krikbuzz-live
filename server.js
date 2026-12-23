@@ -27,6 +27,7 @@ function target(){
  return last.end||last.over===20?{innings:last.innings+1,over:1}:{innings:last.innings,over:last.over+1}
 }
 const groq=require('./groq')
+const recaps=require('./recap').setupRecaps(db,broadcast,groq.summarize)
 async function narrate(b){
  const reaction=await groq.narrate(b)
  if(!reaction)return
@@ -72,6 +73,7 @@ function deliver(){
  db.exec('COMMIT')
  last=b
  broadcast(b)
+ if(end)recaps.enqueue(b)
  if(settle)broadcast({type:'board',leaderboard:board()})
  void narrate(b)
  return b
@@ -103,6 +105,7 @@ async function route(req,url,body){
  if(req.method==='GET'){
  if(path==='/api/health')return {status:'ok'}
  if(path==='/api/matches')return {matches:[{id:'demo',last,next:target(),...groq.status()}]}
+ if(path==='/api/matches/demo/summary')return {recap:recaps.latest()}
  if(path==='/api/matches/demo/scorecard')return cricket.scorecard(history(last.seq-last.deliveryCount))
  if(path==='/api/matches/demo/balls')return {balls:history(Number(url.searchParams.get('since'))||0)}
  if(path==='/api/matches/demo/leaderboard')return {leaderboard:board()}
@@ -180,6 +183,7 @@ async function start(){
  sql("INSERT INTO users(email,name,salt,hash,role) VALUES(?,'Admin',?,?,'admin') ON CONFLICT(email) DO UPDATE SET salt=excluded.salt,hash=excluded.hash WHERE role='admin'").run(env.ADMIN_EMAIL.toLowerCase(),salt,await derive(env.ADMIN_PASSWORD,salt,64))
  }
  server.listen(env.PORT||3000,()=>{
+ recaps.restore(last)
  deliver()
  setInterval(deliver,2700)
  })

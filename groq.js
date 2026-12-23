@@ -86,4 +86,20 @@ async function moderate(text){
 function summarize(score,facts){
  return complete('Return only valid JSON {"summary":"...","keys":["...","...","..."]}. Write one or two concise cricket recap sentences in English using ONLY the supplied innings facts. Mention a named player and explain what stood out. No digits, quantities, match result, predictions, invented details or markdown. Select exactly three distinct keys from facts for the most important highlights.',{score,facts})
 }
-module.exports={status,narrate,moderate,answer,summarize}
+async function transcribe(blob){
+ const form=new FormData()
+ form.append('model','whisper-large-v3-turbo')
+ form.append('language','en')
+ form.append('file',blob,'question.'+blob.type.split('/')[1])
+ try{
+ const r=await fetch('https://api.groq.com/openai/v1/audio/transcriptions',{
+ method:'POST',headers:{Authorization:'Bearer '+key},body:form,signal:AbortSignal.timeout(15000)})
+ if(r.status===429)throw {status:429,message:'Voice quota reached. Try typing instead.'}
+ if(!r.ok)throw Error()
+ return (await r.json()).text.trim()
+ }catch(e){
+ if(e.status===429)throw e
+ throw {status:503,message:'Transcription unavailable. Try typing instead.'}
+ }
+}
+module.exports={status,narrate,moderate,answer,summarize,transcribe}

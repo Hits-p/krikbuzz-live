@@ -22,13 +22,13 @@
 <div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
 </article><aside>
 <section id=predict><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
-<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button class=dark>Ask</button></form><p id=answer role=status></p><div id=mode></div><small id=privacy></small></section>
+<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button type=button id=mic title="Record question" aria-label="Record question" aria-describedby=voiceStatus><svg viewBox="0 0 24 24" aria-hidden=true><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><button class=dark>Ask</button></form><div class="row voiceRow"><small id=voiceStatus role=status></small><button type=button hidden id=cancelVoice>Cancel</button></div><p id=answer role=status></p><button type=button hidden id=listen>▶ Read aloud</button><div id=mode></div><small id=privacy></small></section>
 <section id=fans><h2><svg viewBox="0 0 24 24"><path d="M4 17Q2 15 2 11a10 9 0 1 1 10 9l-4-1-5 2zM7 10h10m-10 4h6"/></svg>Fan chat</h2><div id=messages></div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
 <section id=rank><h2><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 7 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</h2><div id=leaders></div></section>
 </aside></div></main>
 
 <dialog><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname></label><label>Email<input id=email type=email required></label><label>Password<input id=password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
-<script src="/scorecard.js"></script><script src="/scoreview.js"></script>
+<script src="/voice.js"></script><script src="/scorecard.js"></script><script src="/scoreview.js"></script>
 <script>
 const $=id=>document.getElementById(id), base='/api/matches/demo/',dialog=document.querySelector('dialog')
 let session=JSON.parse(localStorage.session||'null'),signup=false,balls=[],seq=0,next,timer
@@ -39,7 +39,9 @@ async function api(path,data){
  if(!r.ok){if(r.status===401&&session)setUser(null);throw Error(result.error)}
  return result
 }
+const voice=setupVoice()
 function setUser(s){
+ voice.discard()
  session=s;localStorage.session=JSON.stringify(s)
  $('login').textContent=s?'Sign out':'Sign in'
  $('login').title=s?s.user.name:'Sign in'
@@ -87,9 +89,9 @@ for(const btn of $('options').children)btn.onclick=async()=>{
 for(const kind of ['ask','chat'])$(kind).onsubmit=async e=>{
  e.preventDefault();if(!session)return dialog.showModal()
  const input=e.target.elements[0],ask=kind==='ask'
- if(ask)$('answer').textContent='Checking this innings…'
+ if(ask){voice.setAnswer('');$('voiceStatus').textContent='';$('answer').textContent='Checking this innings…';$('mic').disabled=true;e.target.querySelector('.dark').disabled=true}
  try{const r=await api(base+kind,ask?{question:input.value||input.placeholder}:{text:input.value})
- if(ask)$('answer').textContent=r.answer+' · '+(r.source==='groq'?'Groq + scorecard':'Local scorecard');else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}
+ if(ask){voice.setAnswer(r.answer);$('answer').textContent=r.answer+' · '+(r.source==='groq'?'Groq + scorecard':'Local scorecard')}else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}finally{if(ask){$('mic').disabled=false;e.target.querySelector('.dark').disabled=false}}
 }
 function board(rows){$('leaders').replaceChildren(...rows.map((u,i)=>node('p',(i+1)+'. '+u.name+' · '+u.points+' pts')));if(!rows.length)$('leaders').textContent='Scores appear after a predicted over.'}
 let chat=[]
@@ -114,7 +116,7 @@ function showRecap(r){
 }
 function showMode(m){
  $('mode').textContent=m.ai?'Groq · '+m.state+' · Current innings':'Local mode · Current innings only'
- $('privacy').textContent=m.ai?'Questions and chat go to Groq. Avoid sensitive details.':'Local word filter only.'
+ $('privacy').textContent=m.ai?'Groq receives questions, chat and voice clips. Recording stops and sends after 15s. Cancel before then to discard.':'Local word filter only.'
 }
 setInterval(async()=>{
  if(!document.hidden)try{showMode((await api('/api/matches')).matches[0])}catch{}

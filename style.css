@@ -154,3 +154,16 @@ article,aside,#balls{min-width:0}
 .bars{gap:1px}
 .column,.column small{font-size:9px}
 }
+#ask{gap:6px}
+#ask .dark{padding-inline:13px}
+#mic{flex:none;width:44px;height:44px;padding:0;background:var(--tint);color:var(--accent)}
+#mic svg{width:21px;vertical-align:middle;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round}
+#mic.recording{background:#d53241;color:white}
+#mic.recording svg{display:none}
+#mic.recording:after{content:"";display:inline-block;background:white;width:15px;height:15px;border-radius:3px}
+#listen,#cancelVoice{font-size:13px;padding:7px 10px}
+#voiceStatus,#privacy{color:var(--muted);display:block;margin-top:6px;line-height:1.5}
+#voiceStatus:empty{display:none}
+#ask button:disabled{cursor:wait;opacity:.65}
+#ask input{font-size:14px;padding-inline:9px}
+@media(max-width:580px){#ask input{font-size:16px}}

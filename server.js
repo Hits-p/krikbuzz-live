@@ -100,6 +100,27 @@ async function auth(body,signup){
 }
 const recent=()=>sql('SELECT name,text,time FROM chat JOIN users ON uid=users.id ORDER BY chat.id DESC LIMIT 50').all().reverse()
 const attempts=new Map()
+const recordings=new Map()
+async function transcribe(req,uid){
+ const mime=(req.headers['content-type']||'').split(';')[0]
+ check(['audio/webm','audio/mp4','audio/ogg','audio/wav'].includes(mime),415,'Unsupported recording format')
+ check(groq.status().ai,503,'Voice needs Groq. Type your question instead.')
+ const times=(recordings.get(uid)||[]).filter(t=>Date.now()-t<60000)
+ check(times.length<5,429,'Voice limit reached. Try again in a minute.')
+ recordings.set(uid,[...times,Date.now()])
+ let bytes=0
+ const chunks=[]
+ for await(const part of req){
+ bytes+=part.length
+ check(bytes<=1048576,413,'Recording too large')
+ chunks.push(part)
+ }
+ check(bytes>0,400,'Empty recording')
+ const text=await groq.transcribe(new Blob(chunks,{type:mime}))
+ check(text,422,'No speech detected. Try again.')
+ check(text.length<=250,422,'Please ask a shorter question.')
+ return {text}
+}
 async function route(req,url,body){
  const path=url.pathname
  if(req.method==='GET'){
@@ -117,6 +138,7 @@ async function route(req,url,body){
  const u=sql('SELECT users.* FROM sessions JOIN users ON uid=id WHERE token=? AND expires>?').get(digest(req.headers.authorization?.match(/^Bearer (.+)$/)?.[1]||''),Date.now())
  check(u,401,'Please sign in')
  switch(path.slice('/api/matches/demo/'.length)){
+ case 'transcribe':return transcribe(req,u.id)
  case 'simulate':check(u.role==='admin',403,'Admin only');return deliver()
  case 'predictions':{
  const {innings,over,bucket}=body,t=target()
@@ -147,6 +169,7 @@ async function route(req,url,body){
  }
 }
 const assets=new Map([
+ ['/voice.js',['voice.js','text/javascript; charset=utf-8']],
  ['/scorecard.js',['scorecard.js','text/javascript; charset=utf-8']],
  ['/scoreview.js',['scoreview.js','text/javascript; charset=utf-8']],
  ['/',['index.html','text/html; charset=utf-8']],
@@ -163,6 +186,9 @@ const server=require('node:http').createServer(async(req,res)=>{
  }
  res.setHeader('Content-Type','application/json')
  res.setHeader('Cache-Control','no-store')
+ if(url.pathname==='/api/matches/demo/transcribe'){
+ return res.end(JSON.stringify(await route(req,url,{})))
+ }
  let raw=''
  req.setEncoding('utf8')
  for await(const chunk of req){raw+=chunk;check(raw.length<=8192,413,'Too large')}

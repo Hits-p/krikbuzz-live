@@ -1,15 +1,26 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Krikbuzz Live</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#112e2b;font:15px system-ui}header{background:white;border-bottom:1px solid #dde6e2}nav,main{max-width:1060px;margin:auto;padding:18px}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}strong{font:bold italic 24px Arial;letter-spacing:-1px}strong span{color:#008968}button,input{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #dae3df;background:white;min-width:0;color:inherit}button{cursor:pointer;font-weight:650}button:hover,.dark{background:#115347;color:white}input{width:100%}h1{font-size:24px;margin:8px 0 18px}small,label{font-size:12px;font-weight:650;letter-spacing:.6px}section,dialog{background:white;padding:20px;border:1px solid #dfe7e3;border-radius:18px;margin-bottom:16px}dialog{margin:auto;width:min(380px,94vw)}dialog::backdrop{background:#052620aa}dialog input{margin:7px 0 14px}.hero{background:repeating-radial-gradient(ellipse at 95% 145%,transparent 0 26px,#ffffff0b 27px 28px),linear-gradient(108deg,#072d2b,#086353);color:white;padding:26px}.lime{color:#c5fb77}#score{font:bold clamp(45px,8vw,76px) Arial;letter-spacing:-3px;margin:14px 0}#score small{letter-spacing:0;font:18px system-ui}#strip{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}i{display:inline-grid;place-items:center;font:700 14px Arial;border-radius:50%;background:#ffffff22;width:34px;height:34px;flex:none}.four{background:#bdf673;color:#143229}.six{background:#bca6ff;color:#291659}.out{background:#ff796d;color:#371009}h2{font-size:18px;margin:0 0 14px}p{line-height:1.5;overflow-wrap:anywhere}.entry{display:flex;align-items:center;gap:12px;border-top:1px solid #edf0ef;padding:14px 0;overflow-wrap:anywhere}.entry i:not([class=four],[class=six],[class=out]){background:#edf3f1}.entry small{min-width:38px}#options button{flex:1}#options .picked{background:#c5fb77;color:#112e2b}#messages{max-height:190px;overflow:auto}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172e2b;color:white;padding:14px;border-radius:12px;z-index:3}#toast:empty{display:none}#login{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#feed{max-height:620px;overflow:auto}@media(min-width:760px){main{display:grid;grid-template-columns:1.45fr 1fr;gap:20px}h1{grid-column:span 2;margin-bottom:0}}@media(max-width:759px){main{display:flex;flex-direction:column}article,aside{display:contents}#balls{order:2}#fans{order:3}#rank{order:4}section,.hero{padding:17px}}
-</style>
-<header><nav><strong>Krikbuzz<span> Live</span></strong><button id=login>Sign in</button></nav></header>
-<main><h1 class=row>India vs Australia <small id=status>Connecting…</small></h1>
-<article><section class=hero><div class="row lime"><b id=team>T20</b><small>● LIVE SIMULATION</small></div><div id=score aria-live=polite>—</div><div id=details></div><p id=bat></p><small class=lime>THIS OVER</small><div id=strip></div></section>
-<section id=balls><h2>Ball by ball</h2><div id=feed>Waiting for play…</div></section></article>
-<aside><section><h2>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><p><small>Exact +10 &nbsp; · &nbsp; Adjacent +3</small></p></section>
-<section><h2>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button class=dark>Ask</button></form><p id=answer role=status></p><small id=mode></small></section>
-<section id=fans><h2>Fan chat</h2><div id=messages></div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
-<section id=rank><h2>Leaderboard</h2><div id=leaders></div></section></aside></main>
+<link rel=stylesheet href="/style.css">
+<body id=top>
+<header><div class="wrap row"><a href="#top" class=brand><svg viewBox="0 0 36 36" width="35"><circle cx="18" cy="18" r="17" fill="#ff593b"/><path d="M6 6Q13 23 30 30M9 4Q16 21 32 27" fill="none" stroke="white" stroke-width="2"/></svg>Krikbuzz <em>Live</em></a>
+<nav><a href="#top">Match</a><a href="#predict">Predict</a><a href="#fans">Chat</a><a href="#rank">Ranks</a></nav>
+<div class=row><button id=theme aria-label="Toggle dark mode">☾</button><button id=login>Sign in</button></div></div></header>
+<main class=wrap>
+<div class="row title"><h1>India <span>vs</span> Australia</h1><small id=status>Connecting…</small></div>
+<div class=grid><article>
+<section class=hero><div class=scene>
+<div class="row meta"><small class=live>● LIVE</small> T20 &nbsp; / &nbsp; <span id=innings>Simulation</span></div>
+<div class=country><span id=flag></span><b id=team>Loading match…</b></div>
+<div id=score aria-live=polite>—</div><div id=details></div>
+</div><div class="row over"><div><small>THIS OVER</small><div id=strip></div></div><b id=total></b></div></section>
+<section id=balls><div class=tabs><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Run chart</button></div>
+<div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
+</article><aside>
+<section id=predict><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
+<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button class=dark>Ask</button></form><p id=answer role=status></p><div id=mode></div></section>
+<section id=fans><h2><svg viewBox="0 0 24 24"><path d="M4 17Q2 15 2 11a10 9 0 1 1 10 9l-4-1-5 2zM7 10h10m-10 4h6"/></svg>Fan chat</h2><div id=messages></div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
+<section id=rank><h2><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 7 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</h2><div id=leaders></div></section>
+</aside></div></main>
+
 <dialog><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname></label><label>Email<input id=email type=email required></label><label>Password<input id=password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
 <script>
 const $=id=>document.getElementById(id), base='/api/matches/demo/',dialog=document.querySelector('dialog')
@@ -23,7 +34,8 @@ async function api(path,data){
 }
 function setUser(s){
  session=s;localStorage.session=JSON.stringify(s)
- $('login').textContent=s?s.user.name+' · Sign out':'Sign in'
+ $('login').textContent=s?'Sign out':'Sign in'
+ $('login').title=s?s.user.name:'Sign in'
  highlight()
 }
 $('login').onclick=()=>session?setUser(null):dialog.showModal()
@@ -42,15 +54,36 @@ function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent
 function chip(b){return node('i',b.result,({4:'four',6:'six',W:'out'})[b.result])}
 function render(){
  const b=balls.at(-1);if(!b)return
- $('team').textContent=b.team+'   /   Innings '+b.innings
+ const india=b.team==='IND'
+ $('team').textContent=india?'India':'Australia'
+ $('flag').className=india?'':'aus'
+ $('flag').textContent=india?'☸':'✦ ⋆'
+ $('innings').textContent='Demo • Innings '+b.innings
  $('score').replaceChildren(b.score+'/'+b.wickets,node('small','   '+b.overs+' / 20 ov'))
- $('details').textContent='Run rate '+b.runRate+'   ·   '+b.overRuns+' this over'
- $('bat').textContent=b.end?'Innings complete':'Last ball   ·   '+b.batter+'   '+b.stats[b.batter]
+ $('details').textContent=b.end?'Innings complete':'Run rate  '+b.runRate.toFixed(2)
+ $('total').textContent=b.overRuns+(b.overRuns===1?' run':' runs')
+ const current=balls.filter(x=>x.innings===b.innings)
+ const runs={}
+ for(const x of current)runs[x.over]=(runs[x.over]||0)+x.runs
+ $('stats').replaceChildren(node('p','Batting • Runs (balls faced)'),
+ ...Object.entries(b.stats).map(([name,value])=>{
+ const row=node('div','','stat')
+ const faced=current.filter(x=>x.batter===name&&x.legal).length
+ const out=current.some(x=>x.batter===name&&x.result==='W')
+ row.append(node('span',name+(out?' · out':'')),node('b',value+' ('+faced+')'))
+ return row
+ }))
+ $('trend').replaceChildren(node('h3','Runs by over'),...Object.entries(runs).map(([over,value])=>{
+ const bar=node('meter','')
+ bar.max=Math.max(12,...Object.values(runs));bar.value=value
+ const row=node('p','Over '+over)
+ row.append(bar,node('b',value));return row
+ }))
  $('strip').replaceChildren(...balls.filter(x=>x.innings===b.innings&&x.over===b.over).map(chip))
  next=b.end||b.over===20?{innings:b.innings+1,over:1}:{innings:b.innings,over:b.over+1}
- $('next').textContent='Innings '+next.innings+' · Over '+next.over+' runs'
+ $('next').textContent='How many runs in over '+next.over+'?'
  highlight()
- $('feed').replaceChildren(...balls.slice().reverse().map(x=>{
+ $('feed').replaceChildren(...balls.slice(-40).reverse().map(x=>{
  const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',x.commentary));return row
  }))
 }
@@ -75,12 +108,17 @@ function messages(rows){
  if(!chat.length)el.textContent='Start the conversation.'
  el.scrollTop=el.scrollHeight
 }
-function add(b){if(b.seq>seq){seq=b.seq;balls.push(b);balls=balls.slice(-40)}}
+function add(b){if(b.seq>seq){seq=b.seq;balls.push(b);if(b.innings!==balls[0].innings)balls=balls.filter(x=>x.innings===b.innings)}}
 async function connect(){
  try{
  const m=(await api('/api/matches')).matches[0]
- $('mode').textContent=m.ai?'AI configured · Current innings':'Local mode · Rules only, no AI key'
- if(!seq){(await api(base+'balls?since='+Math.max(0,m.last.seq-40))).balls.forEach(add);render()}
+ $('mode').textContent=m.ai?'AI enabled · Current innings':'Local mode · Current innings only'
+ if(!seq){
+ const since=m.last.seq-m.last.deliveryCount
+ const history=await api(base+'balls?since='+since)
+ history.balls.forEach(add)
+ render()
+ }
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?matchId=demo&since='+seq)
  ws.onopen=()=>{
  $('status').textContent='● Connected'
@@ -99,5 +137,27 @@ async function connect(){
  }catch{retry()}
 }
 function retry(){$('status').textContent='Reconnecting…';setTimeout(connect,1600)}
+function selectTab(panel){
+ for(const btn of document.querySelectorAll('[data-panel]')){
+ const active=btn.dataset.panel===panel
+ btn.classList.toggle('active',active)
+ btn.setAttribute('aria-pressed',active)
+ $(btn.dataset.panel).hidden=!active
+ btn.onclick=()=>selectTab(btn.dataset.panel)
+ }
+}
+function navigation(){
+ for(const link of document.querySelectorAll('nav a'))link.classList.toggle('active',link.hash===(location.hash||'#top'))
+}
+function theme(dark){
+ document.documentElement.classList.toggle('night',dark)
+ $('theme').textContent=dark?'☀':'☾'
+ localStorage.theme=dark?'night':'day'
+}
+$('theme').onclick=()=>theme(localStorage.theme!=='night')
+theme(localStorage.theme==='night')
+window.onhashchange=navigation
+navigation()
+selectTab('feed')
 setUser(session);connect()
 </script></html>

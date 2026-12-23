@@ -21,6 +21,7 @@ const buckets=['0-5','6-10','11+']
 const board=()=>sql('SELECT uid,name,sum(points) points FROM picks JOIN users ON uid=id WHERE points IS NOT NULL GROUP BY uid ORDER BY points DESC,uid').all()
 const history=since=>sql('SELECT data FROM balls WHERE seq>? ORDER BY seq').all(since).map(r=>JSON.parse(r.data))
 let last=JSON.parse(sql('SELECT data FROM balls ORDER BY seq DESC LIMIT 1').get()?.data||'null')
+if(last)last.deliveryCount=sql("SELECT count(*) n FROM balls WHERE json_extract(data,'$.innings')=?").get(last.innings).n
 function target(){
  if(!last)return {innings:1,over:1}
  return last.end||last.over===20?{innings:last.innings+1,over:1}:{innings:last.innings,over:last.over+1}
@@ -66,7 +67,7 @@ function deliver(){
  if(result==='W')strike=wickets+1
  if(legal&&runs%2)[strike,partner]=[partner,strike]
  if(legal&&legalBalls%6===0)[strike,partner]=[partner,strike]
- const b={type:'ball',seq:(last?.seq||0)+1,innings,team:side?'AUS':'IND',over,legalBalls,legal,runs,result,
+ const b={type:'ball',seq:(last?.seq||0)+1,innings,deliveryCount:(p?.deliveryCount||0)+1,team:side?'AUS':'IND',over,legalBalls,legal,runs,result,
  score,wickets,overRuns,end,strike,partner,batter,stats,overs:Math.floor(legalBalls/6)+'.'+legalBalls%6,
  runRate:legalBalls?+(score*6/legalBalls).toFixed(2):0,
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
@@ -155,11 +156,19 @@ async function route(req,url,body){
  default:check(false,404,'Unknown route')
  }
 }
-const html=require('node:fs').readFileSync('index.html')
+const assets=new Map([
+ ['/',['index.html','text/html; charset=utf-8']],
+ ['/style.css',['style.css','text/css']],
+ ['/stadium.svg',['stadium.svg','image/svg+xml']]
+])
 const server=require('node:http').createServer(async(req,res)=>{
  try{
  const url=new URL(req.url,'http://localhost')
- if(url.pathname==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(html)}
+ if(assets.has(url.pathname)){
+ const [file,type]=assets.get(url.pathname)
+ res.setHeader('Content-Type',type)
+ return res.end(require('node:fs').readFileSync(file))
+ }
  res.setHeader('Content-Type','application/json')
  res.setHeader('Cache-Control','no-store')
  let raw=''
@@ -181,8 +190,9 @@ async function start(){
  const salt=random()
  sql("INSERT INTO users(email,name,salt,hash,role) VALUES(?,'Admin',?,?,'admin') ON CONFLICT(email) DO UPDATE SET salt=excluded.salt,hash=excluded.hash WHERE role='admin'").run(env.ADMIN_EMAIL.toLowerCase(),salt,await derive(env.ADMIN_PASSWORD,salt,64))
  }
+ server.listen(env.PORT||3000,()=>{
  deliver()
  setInterval(deliver,2700)
- server.listen(env.PORT||3000)
+ })
 }
 start()

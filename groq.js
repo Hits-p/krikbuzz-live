@@ -14,7 +14,8 @@ async function complete(system,data){
  const response=await fetch(endpoint,{
  method:'POST',signal:AbortSignal.timeout(8000),
  headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
- body:JSON.stringify({model,temperature:0,max_completion_tokens:512,
+ body:JSON.stringify({model,temperature:0,max_completion_tokens:1024,
+ ...(model.startsWith('openai/gpt-oss-')?{reasoning_effort:'low'}:{}),
  messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(data)}]})})
  if(!response.ok){
  const seconds=Number(response.headers.get('retry-after'))||30

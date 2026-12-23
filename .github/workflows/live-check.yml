@@ -1,0 +1,33 @@
+name: Live match availability
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/live-check.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '2-59/5 * * 12,1 *'
+permissions: {}
+concurrency:
+  group: krikbuzz-public-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.repository == 'Hits-p/krikbuzz-live' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify health and advancing match sequence through January 31
+        shell: bash
+        run: |
+          set -eu
+          if [[ "$(date -u +%F)" > "2027-01-31" ]]; then exit 0; fi
+          root=https://krikbuzz-live-vnlj.onrender.com/api
+          curl -fsS --max-time 100 --retry 1 "$root/health" | jq -e '.status == "ok"'
+          sequence() {
+            curl -fsS --max-time 10 "$root/matches" | jq -er '.matches[] | select(.id == "demo") | .last.seq | numbers'
+          }
+          before=$(sequence)
+          sleep 4
+          after=$(sequence)
+          echo "Match advanced from $before to $after"
+          test "$after" -gt "$before"

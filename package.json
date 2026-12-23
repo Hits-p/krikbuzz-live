@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node groq.test.js && node smoke.js",
+    "test": "node scorecard.test.js && node groq.test.js && node smoke.js",
     "start": "node --env-file-if-exists=.env server.js"
   },
   "keywords": [],

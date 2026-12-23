@@ -34,8 +34,8 @@ async function narrate(b){
  sql('UPDATE balls SET data=? WHERE seq=?').run(JSON.stringify(b),b.seq)
  broadcast({type:'commentary',seq:b.seq,...reaction})
 }
-const players=[['Arjun','Kabir','Dev','Yash','Ishan','Raj','Jay','Ravi','Om','Adi','Aman'],
- ['Noah','Finn','Jack','Sam','Ben','Liam','Will','Leo','Max','Tom','Alex']]
+const cricket=require('./scorecard')
+const players=[cricket.teams.IND,cricket.teams.AUS]
 function deliver(){
  const p=last?.end?null:last
  const innings=p?.innings??(last?.innings||0)+1
@@ -58,7 +58,7 @@ function deliver(){
  if(legal&&runs%2)[strike,partner]=[partner,strike]
  if(legal&&legalBalls%6===0)[strike,partner]=[partner,strike]
  const b={type:'ball',seq:(last?.seq||0)+1,innings,deliveryCount:(p?.deliveryCount||0)+1,team:side?'AUS':'IND',over,legalBalls,legal,runs,result,
- score,wickets,overRuns,end,strike,partner,batter,stats,overs:Math.floor(legalBalls/6)+'.'+legalBalls%6,
+ score,wickets,overRuns,end,strike,partner,batter,bowler:cricket.bowlerFor(side?'AUS':'IND',over),stats,overs:Math.floor(legalBalls/6)+'.'+legalBalls%6,
  runRate:legalBalls?+(score*6/legalBalls).toFixed(2):0,
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
  db.exec('BEGIN')
@@ -103,6 +103,7 @@ async function route(req,url,body){
  if(req.method==='GET'){
  if(path==='/api/health')return {status:'ok'}
  if(path==='/api/matches')return {matches:[{id:'demo',last,next:target(),...groq.status()}]}
+ if(path==='/api/matches/demo/scorecard')return cricket.scorecard(history(last.seq-last.deliveryCount))
  if(path==='/api/matches/demo/balls')return {balls:history(Number(url.searchParams.get('since'))||0)}
  if(path==='/api/matches/demo/leaderboard')return {leaderboard:board()}
  if(path==='/api/matches/demo/chat')return {messages:recent()}
@@ -143,6 +144,8 @@ async function route(req,url,body){
  }
 }
 const assets=new Map([
+ ['/scorecard.js',['scorecard.js','text/javascript; charset=utf-8']],
+ ['/scoreview.js',['scoreview.js','text/javascript; charset=utf-8']],
  ['/',['index.html','text/html; charset=utf-8']],
  ['/style.css',['style.css','text/css']],
  ['/stadium.svg',['stadium.svg','image/svg+xml']]

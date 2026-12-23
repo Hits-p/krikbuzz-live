@@ -20,6 +20,10 @@ async function run(){
  const p={innings:1,over:2,bucket:'11+'}
  await api(match+'predictions',p,f)
  await api(match+'predictions',p,f,409)
+ const card=await api(match+'scorecard')
+ assert.equal(card.score,card.batters.reduce((s,b)=>s+b.runs,card.wd+card.nb))
+ assert.equal(card.score,card.bowlers.reduce((s,b)=>s+b.runs,0))
+ assert.equal(card.inferred,false)
  let b
  do{b=await api(match+'simulate',{},a)}while(b.legalBalls<12&&!b.end)
  assert.equal((await api(match+'leaderboard')).leaderboard[0].points,b.overRuns>=11?10:b.overRuns>=6?3:0)

@@ -12,7 +12,7 @@
 <div class=country><span id=flag></span><b id=team>Loading match…</b></div>
 <div id=score aria-live=polite>—</div><div id=details></div>
 </div><div class="row over"><div><small>THIS OVER</small><div id=strip></div></div><b id=total></b></div></section>
-<section id=balls><div class=tabs><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Run chart</button></div>
+<section id=balls><div class=tabs><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Analytics</button></div>
 <div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
 </article><aside>
 <section id=predict><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
@@ -22,6 +22,7 @@
 </aside></div></main>
 
 <dialog><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname></label><label>Email<input id=email type=email required></label><label>Password<input id=password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
+<script src="/scorecard.js"></script><script src="/scoreview.js"></script>
 <script>
 const $=id=>document.getElementById(id), base='/api/matches/demo/',dialog=document.querySelector('dialog')
 let session=JSON.parse(localStorage.session||'null'),signup=false,balls=[],seq=0,next,timer
@@ -62,29 +63,13 @@ function render(){
  $('score').replaceChildren(b.score+'/'+b.wickets,node('small','   '+b.overs+' / 20 ov'))
  $('details').textContent=b.end?'Innings complete':'Run rate  '+b.runRate.toFixed(2)
  $('total').textContent=b.overRuns+(b.overRuns===1?' run':' runs')
- const current=balls.filter(x=>x.innings===b.innings)
- const runs={}
- for(const x of current)runs[x.over]=(runs[x.over]||0)+x.runs
- $('stats').replaceChildren(node('p','Batting • Runs (balls faced)'),
- ...Object.entries(b.stats).map(([name,value])=>{
- const row=node('div','','stat')
- const faced=current.filter(x=>x.batter===name&&x.legal).length
- const out=current.some(x=>x.batter===name&&x.result==='W')
- row.append(node('span',name+(out?' · out':'')),node('b',value+' ('+faced+')'))
- return row
- }))
- $('trend').replaceChildren(node('h3','Runs by over'),...Object.entries(runs).map(([over,value])=>{
- const bar=node('meter','')
- bar.max=Math.max(12,...Object.values(runs));bar.value=value
- const row=node('p','Over '+over)
- row.append(bar,node('b',value));return row
- }))
+ renderCard(cricket.scorecard(balls))
  $('strip').replaceChildren(...balls.filter(x=>x.innings===b.innings&&x.over===b.over).map(chip))
  next=b.end||b.over===20?{innings:b.innings+1,over:1}:{innings:b.innings,over:b.over+1}
  $('next').textContent='How many runs in over '+next.over+'?'
  highlight()
  $('feed').replaceChildren(...balls.slice(-40).reverse().map(x=>{
- const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',x.commentary+(x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
+ const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',(x.bowler?x.bowler+' to ':'')+x.commentary+(x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
  }))
 }
 const pickKey=t=>'pick-'+session?.user.id+'-'+t.innings+'-'+t.over

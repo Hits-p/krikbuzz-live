@@ -108,3 +108,39 @@ input{font-size:16px;padding-inline:9px}
 #feed{max-height:390px}
 }
 @media(prefers-reduced-motion:no-preference){.over i:last-child{animation:pop .28s ease-out}@keyframes pop{from{transform:scale(.65)}}}
+
+/* Match tables and innings analysis */
+article,aside,#balls{min-width:0}
+#balls table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}
+#balls caption,#balls h3{text-align:left;font-size:17px;font-weight:700;margin:20px 0 10px}
+#balls td,#balls th{padding:11px 6px;border-bottom:1px solid var(--line)}
+#balls th:first-child{text-align:left}
+#balls thead{background:var(--bg);color:var(--muted);font-size:12px}
+#balls tbody td:first-of-type{font-weight:700}
+#balls tbody th{font-weight:600}
+#balls th small,.falls small,.metrics small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.summary,.metrics,.falls{display:flex;gap:8px}
+.summary{justify-content:space-between;background:var(--bg);padding:12px;border-radius:10px;margin:14px 0;font-size:14px}
+.cardNote{color:var(--muted);font-size:13px;margin:10px 0 14px}
+.falls{flex-wrap:wrap}
+.falls span{background:var(--tint);border-radius:10px;padding:9px;color:var(--accent);font-weight:700}
+.metrics{margin-top:18px}
+.metrics>div{background:var(--bg);border-radius:12px;flex:1;padding:12px}
+.metrics b{font-size:24px}
+.bars{display:flex;align-items:end;justify-content:start;gap:4px;background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 32px;padding-top:8px}
+.column{flex:1;min-width:0;max-width:44px;text-align:center;font-size:12px}
+.column div{background:var(--green);border-radius:4px 4px 0 0;margin:4px auto;width:82%}
+.column .wicketBar{background:var(--accent)}
+.column small{color:var(--muted);font-size:11px}
+@media(max-width:520px){
+#balls{padding-inline:12px}
+#balls table,.summary{font-size:12px}
+#balls td,#balls th{padding:9px 2px}
+#balls th small{font-size:10px;max-width:95px}
+.metrics{gap:4px}
+.metrics>div{padding:7px}
+.metrics b{font-size:18px}
+.metrics small{font-size:11px;min-height:32px}
+.bars{gap:1px}
+.column,.column small{font-size:9px}
+}

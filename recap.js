@@ -24,16 +24,17 @@ function buildRecap(balls){
 
 function validateRecap(raw,{facts,fallback}){
  try{
- const {summary,keys}=JSON.parse(raw)
- if(typeof summary!=='string'||summary.trim().length<15||summary.length>260||
- /[0-9<>\n]|\b(win|won|victory|chase|target|defeat|opponent|match winner)\b/i.test(summary))return fallback
+ const {keys,story}=JSON.parse(raw)
+ if(!Array.isArray(story)||story.length!==2||new Set(story).size!==2||
+ !story.every(k=>typeof k==='string'&&Object.hasOwn(facts,k)))return fallback
  if(!Array.isArray(keys)||keys.length!==3||new Set(keys).size!==3||
  !keys.every(k=>typeof k==='string'&&Object.hasOwn(facts,k)))return fallback
- return {...fallback,summary:summary.trim(),source:'groq',highlights:keys.map(k=>facts[k])}
+ return {...fallback,summary:story.map(k=>facts[k]).join(' '),source:'groq',highlights:keys.map(k=>facts[k])}
  }catch{return fallback}
 }
 
-function setupRecaps(db,broadcast,generate){
+function setupRecaps(db,broadcast,generate,watching=()=>true){
+ let attempted=0
  db.exec('CREATE TABLE IF NOT EXISTS recaps(innings INTEGER PRIMARY KEY,data TEXT NOT NULL)')
  const latest=()=>JSON.parse(db.prepare('SELECT data FROM recaps ORDER BY innings DESC LIMIT 1').get()?.data||'null')
  function save(recap){
@@ -43,7 +44,9 @@ function setupRecaps(db,broadcast,generate){
  async function publish(end){
  const rows=db.prepare('SELECT data FROM balls WHERE seq BETWEEN ? AND ? ORDER BY seq').all(end.seq-end.deliveryCount+1,end.seq)
  const input=buildRecap(rows.map(row=>JSON.parse(row.data)))
- save(input.fallback)
+ if(latest()?.innings!==end.innings)save(input.fallback)
+ if(!watching()||attempted>=end.innings)return
+ attempted=end.innings
  const raw=await generate(input.fallback.score,input.facts)
  const result=validateRecap(raw,input)
  if(result.source==='groq')save(result)
@@ -57,7 +60,7 @@ function setupRecaps(db,broadcast,generate){
  if(!seq)return
  const end=JSON.parse(db.prepare('SELECT data FROM balls WHERE seq=?').get(seq).data)
  const previous=latest()
- if(previous?.innings===end.innings&&previous.source==='groq')return
+ if(attempted>=end.innings||(previous?.innings===end.innings&&previous.source==='groq'))return
  if(!end.deliveryCount)end.deliveryCount=db.prepare("SELECT count(*) n FROM balls WHERE json_extract(data,'$.innings')=?").get(end.innings).n
  enqueue(end)
  }

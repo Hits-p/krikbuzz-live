@@ -100,7 +100,7 @@ for(const kind of ['ask','chat'])$(kind).onsubmit=async e=>{
  const input=e.target.elements[0],ask=kind==='ask'
  if(ask){voice.setAnswer('');$('voiceStatus').textContent='';$('answer').textContent='Checking this innings…';$('mic').disabled=true;e.target.querySelector('.dark').disabled=true}
  try{const r=await api(base+kind,ask?{question:input.value||input.placeholder}:{text:input.value})
- if(ask){voice.setAnswer(r.answer);$('answer').textContent=r.answer+' · '+(r.source==='groq'?'Groq + scorecard':'Local scorecard')}else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}finally{if(ask){$('mic').disabled=false;e.target.querySelector('.dark').disabled=false}}
+ if(ask){voice.setAnswer(r.answer);$('answer').textContent=r.answer+' · '+(r.source==='groq-intent'?'Saved Groq intent + live scorecard':r.source==='groq'?'Groq + scorecard':'Local scorecard')}else input.value=''}catch(err){if(ask)$('answer').textContent=err.message;else notice(err.message)}finally{if(ask){$('mic').disabled=false;e.target.querySelector('.dark').disabled=false}}
 }
 function board(rows){$('leaders').replaceChildren(...rows.map((u,i)=>node('p',(i+1)+'. '+u.name+' · '+u.points+' pts')));if(!rows.length)$('leaders').textContent='Scores appear after a predicted over.'}
 let chat=[]

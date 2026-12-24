@@ -60,7 +60,7 @@ function target(){
  return last.end||last.over===20?{innings:last.innings+1,over:1}:{innings:last.innings,over:last.over+1}
 }
 const groq=require('./groq')
-const recaps=require('./recap').setupRecaps(db,broadcast,groq.summarize)
+const recaps=require('./recap').setupRecaps(db,broadcast,groq.summarize,()=>hub.clients.size>0)
 const narrate=require('./commentary')
 const cricket=require('./scorecard')
 const players=[cricket.teams.IND,cricket.teams.AUS]
@@ -261,6 +261,7 @@ server.on('upgrade',(req,socket,head)=>{
  if(url.pathname!='/ws'||url.searchParams.get('matchId')!=='demo')return socket.destroy()
  hub.handleUpgrade(req,socket,head,c=>{
  c.on('error',()=>c.terminate())
+ if(hub.clients.size===1)setImmediate(()=>{try{recaps.restore(last)}catch{console.warn('Recap refresh unavailable')}})
  replay(c,Number(url.searchParams.get('since'))||0)
  })
 })

@@ -1,21 +1,44 @@
-# Krikbuzz Live · Round 2 checks
+# Round 2 verification
 
-Local tests on Node 24. No public URL has been tested. Run npm ci and npm test, then node fanout.js. Run node fanout.js https://YOUR-HOST against a separate deployment with synchronized clocks. The remote test reads the public match and opens sockets without creating accounts or modifying the match.
+[Live demo](https://krikbuzz-live-vnlj.onrender.com/) · [Setup and test accounts](README.md) · [Architecture](ARCHITECTURE.md) · [AI usage](AI_USAGE.md)
 
-| Requirement | Evidence | Remaining checks |
+Evidence collected through 24 December 2026. Live checks span several deployments. The latest fan-out run below used application commit `4b241bd`. Results describe samples, not guarantees or an official score.
+
+## Reproduce the main checks
+
+Run `npm ci` and `npm test` on Node 24. The suite passed on Node 24.16.0. It uses isolated storage, test identities and mocked provider responses. Live provider checks are separate.
+
+Run `node fanout.js https://krikbuzz-live-vnlj.onrender.com` on a stable network. It checks health, connects 50 clients, calibrates against server timestamps, checks ten deliveries per client and compares WebSocket reconnect with REST history.
+
+| Latest public test | Observed |
+| --- | --- |
+| Clients and deliveries | 50 × 10, all 500 received in sequence |
+| Delivery latency upper bound | p95 231.89 ms, maximum 241.89 ms |
+| Simulator interval | No measured interval exceeded 3 seconds |
+| Reconnect | Two missed balls followed by the next ball in order. REST agreed. |
+
+The timing starts at the server's ball timestamp before persistence and ends at client receipt. This sample covers an awake server and one client network. It excludes initial startup and browser rendering. Earlier health checks encountered 502 responses. The GitHub monitor now retries and a separate scheduler checks health every five minutes through January 31. Check [workflow history](https://github.com/Hits-p/krikbuzz-live/actions/workflows/live-check.yml) for failures.
+
+## Requirement evidence
+
+| Requirement | Live evidence | Local evidence or remaining limit |
 | --- | --- | --- |
-| M1 | Fan signup, login, incorrect password, role injection, unauthenticated 401, fan 403, admin simulation passed | Configure a distinct private admin on the host |
-| M2 | Scorecard fixtures for extras, a full 120 legal balls, maidens and all-out passed. API totals reconcile | Restart on the mounted disk and check saved state |
-| M3 | 50 local WebSockets × 5 live deliveries, 250 received in sequence. Monotonic clock from before SQLite write to receipt. p95 18.6 ms, maximum 20.7 ms. Disconnected client recovered two deliveries then received live data in order | Repeat remotely. Local timing excludes the internet and hosting proxy |
-| M4 | Three fans in different buckets, point calculations, duplicate and late rejection, live board passed | Repeat on public URL |
-| M5 | Five realtime messages delivered, sixth HTTP 429, abuse 422. Isolated suite uses offline filter. Groq separately tested with synthetic messages | Check provider availability and quota in production |
-| M6 | Provider tested locally. Top scorer, unknown question rejection, commentary and fallback tested | Cached default reuses generated reactions. Fresh mode needs quota for roughly 32,000 calls/day plus Q&A, chat and summaries. Provider failures use factual fallback. Do not claim unique AI text per ball |
-| M7 | Local responsive views and reconnect previously exercised | Public incognito, keyboard and screen reader review pending |
-| G1 | Single process with SQLite | No Redis or second instance |
-| G2 | Saved recap and three highlights tested | Confirm provider on host |
-| Bonuses | Offline reload passed. Synthetic voice question transcribed. Mock push lifecycle passed | Physical microphone, device notification and installed PWA pending |
+| M1 Auth | Signup, login, role injection rejected, anonymous 401, fan 403, admin simulation 200. Admin login survived deployment. | `smoke.js` covers incorrect password and roles. Production credentials are private. |
+| M2 Scoring | Sample of 16 deliveries reconciled runs, wickets, overs and rate. Turso data survived redeployment. | Fixtures cover extras, all-out and 120 legal balls. |
+| M3 Realtime | 50-client test above. | Retest after changes to hosting or delivery code. |
+| M4 Predictions | Rejected duplicate and late picks with 409. A pick of 11+ against 10 runs earned 3 points. Board update received. | Exact 10-point scoring checked locally. |
+| M5 Chat | One approved message appeared once on a second connection and once in history. Filter returned 422, sixth attempt 429, invalid lengths 400. | Real Groq returned 422 with zero stored messages on an isolated server. |
+| M6 AI | Five live commentaries matched replay. Repeated question used updated stats. Winner prediction refused. | Local model generates each line. The per-ball LLM interpretation remains a judging risk. |
+| M7 UX | Signed-out dashboard connected at 360 px. Enter opened Scorecard without page overflow. | Check full keyboard flow, screen reader, empty states and error recovery before submission. |
+| G1 Scale | One process. | Redis across two instances is unimplemented. |
+| G2 Summary | Viewer-triggered Groq recap returned two scorecard sentences and exactly three highlights. | Missing quota or invalid output leaves a factual recap. |
+| Bonuses | Voice endpoint transcribed test audio. Public UI reported offline readiness. | Offline reload passed locally. Mock push lifecycle passed. Physical microphone, background push and installed offline reload remain unconfirmed. |
 
-## Release settings
-Use one always-running Node 24 service with TLS, WebSocket upgrades and a writable persistent volume mounted at /data for the node user. Set DB_PATH=/data/match.db and health path /api/health. Configure GROQ_API_KEY, ADMIN_EMAIL and ADMIN_PASSWORD privately. Use VAPID_SUBJECT with a valid contact address. Never copy local match.db or .env into the image. Use a clean production database and a disposable reviewer fan account. The Dockerfile is prepared but local Docker Desktop was unavailable for an image build.
+## Before locking the links
 
-At 2.7 seconds per ball the simulator stores about 32,000 rows/day. Monitor disk, provider quotas, host budget and uptime through 31 January. The public repository, reviewer login, five-day history and live link need separate verification before submission. Local history currently covers December 23 and 24. Preserve genuine commit dates.
+- [ ] Open both the public repository and live link in a fresh private window. Register a fan, predict, compare the leaderboard and ask a supported and unsupported question.
+- [ ] On a phone, load the scorecard, install the app if supported, go offline, reload and reconnect. Record a question, check its transcript and test a wicket alert with the tab in the background.
+- [ ] Review secrets in tracked files and history. Confirm the private admin login stays private and use the [test accounts](README.md#test-logins) only in their documented environments.
+- [ ] Check the real commit dates with `git log --date=short --format="%ad %h %s"`. History through this audit covers December 23 and 24. Keep genuine work on separate days and verify the portal deadline.
+- [ ] Verify free hosting hours, database capacity and model quotas through January 31. Monitor actual score progress as well as HTTP health.
+- [ ] Prepare the three-line project description and practice explaining ordered replay, grounded AI answers and the first bottleneck at 100,000 fans. Review AI-assisted code before making the personal submission declaration.

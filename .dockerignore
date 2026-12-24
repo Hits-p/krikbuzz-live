@@ -2,6 +2,7 @@
 !package.json
 !package-lock.json
 !server.js
+!commentary.js
 !database.js
 !scorecard.js
 !scoreview.js

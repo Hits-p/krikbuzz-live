@@ -61,13 +61,7 @@ function target(){
 }
 const groq=require('./groq')
 const recaps=require('./recap').setupRecaps(db,broadcast,groq.summarize)
-async function narrate(b){
- const reaction=await groq.narrate(b)
- if(!reaction)return
- Object.assign(b,reaction)
- sql('UPDATE balls SET data=? WHERE seq=?').run(JSON.stringify(b),b.seq)
- broadcast({type:'commentary',seq:b.seq,...reaction})
-}
+const narrate=require('./commentary')
 const cricket=require('./scorecard')
 const players=[cricket.teams.IND,cricket.teams.AUS]
 const insertBall='INSERT OR IGNORE INTO balls VALUES(?,?)'
@@ -118,6 +112,8 @@ async function deliverOne(){
  score,wickets,overRuns,end,strike,partner,batter,bowler:cricket.bowlerFor(side?'AUS':'IND',over),stats,overs:Math.floor(legalBalls/6)+'.'+legalBalls%6,
  runRate:legalBalls?+(score*6/legalBalls).toFixed(2):0,
  commentary:batter+' · '+({W:'Out!',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run',4:'Four!',6:'Six!'}[result]||runs+' runs')}
+ // Bounded local inference, no network or second database write.
+ try { Object.assign(b,narrate(b)) } catch { b.source='scorecard' }
  if(env.TEST_CLOCK==='1')b.tick=Number(process.hrtime.bigint())/1e6
  const settle=end||(legal&&legalBalls%6===0)
  if(!await persist(b)){
@@ -133,7 +129,6 @@ async function deliverOne(){
  if(b.result==='W')setImmediate(()=>alerts.wicket(b).catch(()=>console.warn('Wicket delivery failed')))
  if(end)recaps.enqueue(b)
  if(settle)broadcast({type:'board',leaderboard:board()})
- void narrate(b)
  return b
 }
 const digest=t=>createHash('sha256').update(t).digest('hex')

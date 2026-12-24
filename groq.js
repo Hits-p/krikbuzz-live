@@ -1,12 +1,11 @@
+const outcomes={'0':'dot ball','1':'single','2':'two runs','4':'four','6':'six',W:'wicket',Wd:'wide',Nb:'no ball'}
 const env=process.env
 const key=env.GROQ_API_KEY||env.AI_KEY
 const model=env.GROQ_MODEL||'openai/gpt-oss-20b'
 const endpoint='https://api.groq.com/openai/v1/chat/completions'
-const fresh=env.COMMENTARY_MODE==='fresh'
 let resume=0
 let state=key?'configured':'local'
-const cache=new Map()
-function status(){return {ai:Boolean(key),state,model,commentaryMode:fresh?'fresh':'cached'}}
+function status(){return {ai:Boolean(key),state,model,commentaryMode:'local-trigram'}}
 
 async function complete(system,data){
  if(!key||Date.now()<resume)return ''
@@ -30,25 +29,6 @@ async function complete(system,data){
  }catch{state='unavailable';return ''}
 }
 
-const outcomes={'0':'dot ball','1':'single','2':'two runs','4':'four','6':'six',W:'wicket',Wd:'wide',Nb:'no ball'}
-async function narrate(ball){
- if(!key)return null
- const result=outcomes[ball.result]
- const reused=!fresh&&cache.has(result)
- if(!reused){
- const facts=fresh?{result,batter:ball.batter,team:ball.team,overs:ball.overs,score:ball.score,wickets:ball.wickets}:{result}
- const task=complete('Write a lively cricket reaction of 3 to 10 words to this outcome. Only the reaction. No names, numbers, invented shot, fielding, location, dismissal method or match situation. The factual result is displayed separately.',facts)
- if(fresh)return format(await task,'groq')
- cache.set(result,task)
- }
- const line=await cache.get(result)
- if(!line)cache.delete(result)
- return format(line,reused?'groq-cache':'groq')
- function format(text,source){
- if(!text||text.length>100||/[\d\n<>]/.test(text))return null
- return {commentary:ball.batter+' · '+result+' — '+text,source}
- }
-}
 
 const refusal='I can’t answer that from this innings.'
 async function answer(question,ball,deliveries){
@@ -102,4 +82,4 @@ async function transcribe(blob){
  throw {status:503,message:'Transcription unavailable. Try typing instead.'}
  }
 }
-module.exports={status,narrate,moderate,answer,summarize,transcribe}
+module.exports={status,moderate,answer,summarize,transcribe}

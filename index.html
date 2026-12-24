@@ -86,7 +86,7 @@ function render(){
  $('next').textContent='How many runs in over '+next.over+'?'
  highlight()
  $('feed').replaceChildren(...balls.slice(-40).reverse().map(x=>{
- const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',(x.bowler?x.bowler+' to ':'')+x.commentary+(x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
+ const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',(x.bowler?(x.source==='local-trigram'?x.bowler+' to '+x.batter+' · ':x.bowler+' to '):'')+x.commentary+(x.source==='local-trigram'?' · Local AI':x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
  }))
 }
 const pickKey=t=>'pick-'+session?.user.id+'-'+t.innings+'-'+t.over

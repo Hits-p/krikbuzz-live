@@ -4,7 +4,7 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node push.test.js && node voice.test.js && node recap.test.js && node scorecard.test.js && node groq.test.js && node smoke.js && node restart.test.js",
+    "test": "node push.test.js && node voice.test.js && node recap.test.js && node scorecard.test.js && node commentary.test.js && node groq.test.js && node smoke.js && node restart.test.js",
     "start": "node --env-file-if-exists=.env server.js"
   },
   "keywords": [],

@@ -7,6 +7,8 @@ function renderCard(c){
  const head=box.createTHead().insertRow()
  for(const label of columns){
  const cell=el('th',label)
+ const meaning={R:'Runs',B:'Balls faced','4s':'Fours','6s':'Sixes',SR:'Strike rate',O:'Overs',M:'Maiden overs',W:'Wickets',Econ:'Economy rate',RR:'Run rate'}[label]
+ if(meaning)cell.setAttribute('aria-label',meaning)
  cell.scope='col'
  head.append(cell)
  }
@@ -51,6 +53,7 @@ function renderCard(c){
  card.append(el('small',title),el('b',value));metrics.append(card)
  }
  const chart=el('div','','bars')
+ chart.tabIndex=0;chart.setAttribute('role','region');chart.setAttribute('aria-label','Runs by over')
  const peak=Math.max(1,...c.byOver.map(o=>o.runs))
  for(const o of c.byOver){
  const col=el('div','','column')
@@ -59,12 +62,12 @@ function renderCard(c){
  col.setAttribute('role','img')
  const bar=el('div','',o.wickets?'wicketBar':'')
  bar.style.height=(3+85*o.runs/peak)+'px'
- col.append(el('b',o.runs),bar,el('small',o.over))
+ col.append(el('b',o.runs+(o.wickets?'*':'')),bar,el('small',o.over))
  chart.append(col)
  }
  const phase=table('Innings phases',['Phase','Overs','R','W','RR'],c.phases.map(p=>[
  p.name,cricket.overs(p.balls),p.runs,p.wickets,cricket.rate(p.runs*6,p.balls)]))
  const pairs=table('Partnerships',['Pair','Runs','Balls','RR'],c.partnerships.map(p=>[
  p.pair,p.runs,p.balls,cricket.rate(p.runs*6,p.balls)]))
- $('trend').replaceChildren(metrics,el('h3','Runs by over'),chart,note('Orange marks an over with a wicket. Dot balls include scoreless wickets.'),phase,pairs)
+ $('trend').replaceChildren(metrics,el('h3','Runs by over'),chart,note('An asterisk marks an over with a wicket. Dot balls include scoreless wickets.'),phase,pairs)
 }

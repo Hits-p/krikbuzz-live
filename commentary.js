@@ -60,6 +60,6 @@ function narrate(ball) {
     sample(result==='0' ? ['score','over'] : ['score','over','batter'])
   const action = generate(results[result])
   const detail = generate(details[focus])
-  return {source:'local-trigram',commentary:action+' ? '+detail+'.'}
+  return {source:'local-trigram',commentary:action+' — '+detail+'.'}
 }
 module.exports = narrate

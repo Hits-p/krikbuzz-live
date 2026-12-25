@@ -59,9 +59,13 @@ Keep secrets in the host environment or ignored local files. The Windows setup h
 | M3 | WebSocket broadcast and ordered replay from `since`. See [measurements](CHECKLIST.md). |
 | M4–M5 | Server-locked predictions, cumulative leaderboard, moderated chat and per-user rate limit. Without Groq only a word filter runs. |
 | M6 | Local trigram commentary trained from edited Groq examples. Each delivery gets a line, but wording can repeat and there is no per-ball LLM call. Groq classifies questions against stored facts. |
-| M7 | Mobile navigation, keyboard controls, connection status and offline scorecard. Full screen-reader review pending. |
+| M7 | Skip link, keyboard focus indicators, named controls and pause/resume for the live score. See [accessibility checks](CHECKLIST.md#accessibility-audit). |
 | G1–G2 | One server, no Redis. Every innings has a recap with three highlights. Groq selects verified sentences and highlights when viewers are connected and budget allows. |
-| Bonuses | Offline scorecard, voice questions and opt-in wicket alerts implemented. Physical-device checks remain open. |
+| Bonuses | Offline scorecard, voice questions and opt-in wicket alerts implemented. All three passed user testing on one phone before the latest UI changes. |
+
+### Reading at your own pace
+
+Use **Pause score** to freeze the scoreboard, commentary, scorecard and charts. The socket continues receiving deliveries. Predictions return when you select **Resume score**. Chat and Ask still use the live match. Press Tab on page entry for **Skip to score**. The **Ask** navigation link goes straight to the question form.
 
 ### Try the bonuses
 

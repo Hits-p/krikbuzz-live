@@ -4,35 +4,36 @@
 <link rel=apple-touch-icon href="/icon192.png">
 <meta name=theme-color content="#101932">
 <body id=top>
-<header><div class="wrap row"><a href="#top" class=brand><svg viewBox="0 0 36 36" width="35"><circle cx="18" cy="18" r="17" fill="#ff593b"/><path d="M6 6Q13 23 30 30M9 4Q16 21 32 27" fill="none" stroke="white" stroke-width="2"/></svg>Krikbuzz <em>Live</em></a>
-<nav><a href="#top">Match</a><a href="#predict">Predict</a><a href="#fans">Chat</a><a href="#rank">Ranks</a></nav>
+<a class=skip href="#match">Skip to score</a>
+<header><div class="wrap row"><a href="#top" class=brand><svg aria-hidden=true viewBox="0 0 36 36" width="35"><circle cx="18" cy="18" r="17" fill="#ff593b"/><path d="M6 6Q13 23 30 30M9 4Q16 21 32 27" fill="none" stroke="white" stroke-width="2"/></svg>Krikbuzz <em>Live</em></a>
+<nav aria-label="Match navigation"><a href="#top">Match</a><a href="#predict">Predict</a><a href="#assistant">Ask</a><a href="#fans">Chat</a><a href="#rank">Ranks</a></nav>
 <div class=row><button id=theme aria-label="Toggle dark mode">☾</button><button id=login>Sign in</button></div></div></header>
-<main class=wrap>
-<div class="row title"><h1>India <span>vs</span> Australia</h1><small id=status>Connecting…</small></div>
+<main class=wrap id=match tabindex="-1">
+<div class="row title"><h1>India <span>vs</span> Australia</h1><small id=status role=status>Connecting…</small></div>
 <div class=appTools><button id=alerts>Wicket alerts · 1h</button><button id=install>Install app</button><small id=offlineReady></small></div>
 <div id=appHint role=status></div><div hidden id=offline role=status></div>
 <div class=grid><article>
 <section class=hero><div class=scene>
 <div class="row meta"><small class=live>● LIVE</small> T20 &nbsp; / &nbsp; <span id=innings>Simulation</span></div>
-<div class=country><span id=flag></span><b id=team>Loading match…</b></div>
-<div id=score aria-live=polite>—</div><div id=details></div>
-</div><div class="row over"><div><small>THIS OVER</small><div id=strip></div></div><b id=total></b></div></section>
+<div class=country><span aria-hidden=true id=flag></span><b id=team>Loading match…</b></div>
+<div id=score role=status aria-atomic=true>—</div><div id=details></div>
+</div><div class="row over"><div><small>THIS OVER</small><div id=strip></div></div><div class=overActions><b id=total></b><button id=pause disabled>Pause score</button></div></div></section>
 <section id=recap hidden>
 <div class=row><small id=recapTitle></small><strong id=recapSource></strong></div>
 <h2 id=recapScore></h2>
 <p id=recapCopy></p>
 <details open><summary>3 key highlights</summary><ol id=highlights></ol></details>
 </section>
-<section id=balls><div class=tabs><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Analytics</button></div>
-<div id=feed>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
+<section id=balls><h2 class=sr>Match details</h2><div class=tabs role=group aria-label="Match views"><button data-panel=feed>Commentary</button><button data-panel=stats>Scorecard</button><button data-panel=trend>Analytics</button></div>
+<div id=feed role=region aria-label="Recent deliveries" tabindex=0>Waiting for play…</div><div hidden id=stats></div><div hidden id=trend></div></section>
 </article><aside>
-<section id=predict><h2><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
-<section id=assistant><h2><svg viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button type=button id=mic title="Record question" aria-label="Record question" aria-describedby=voiceStatus><svg viewBox="0 0 24 24" aria-hidden=true><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><button class=dark>Ask</button></form><div class="row voiceRow"><small id=voiceStatus role=status></small><button type=button hidden id=cancelVoice>Cancel</button></div><p id=answer role=status></p><button type=button hidden id=listen>▶ Read aloud</button><div id=mode></div><small id=privacy></small></section>
-<section id=fans><h2><svg viewBox="0 0 24 24"><path d="M4 17Q2 15 2 11a10 9 0 1 1 10 9l-4-1-5 2zM7 10h10m-10 4h6"/></svg>Fan chat</h2><div id=messages></div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
-<section id=rank><h2><svg viewBox="0 0 24 24"><path d="M6 3h12v5a6 7 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</h2><div id=leaders></div></section>
+<section id=predict><h2><svg aria-hidden=true viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>Predict the next over</h2><p id=next></p><div class=row id=options role=group aria-labelledby=next><button>0-5</button><button>6-10</button><button>11+</button></div><div class=points><b>+10</b> Exact pick &nbsp; · &nbsp; <b>+3</b> Adjacent bucket</div></section>
+<section id=assistant><h2><svg aria-hidden=true viewBox="0 0 24 24"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7M15.5 4.5h7"/></svg>Ask the match</h2><form class=row id=ask><input aria-label=Question placeholder="Who is the top scorer?" maxlength=250><button type=button id=mic title="Record question" aria-label="Record question" aria-describedby=voiceStatus><svg aria-hidden=true viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5m-4 0h8"/></svg></button><button class=dark>Ask</button></form><div class="row voiceRow"><small id=voiceStatus role=status></small><button type=button hidden id=cancelVoice>Cancel</button></div><p id=answer role=status></p><button type=button hidden id=listen>▶ Read aloud</button><div id=mode></div><small id=privacy></small></section>
+<section id=fans><h2><svg aria-hidden=true viewBox="0 0 24 24"><path d="M4 17Q2 15 2 11a10 9 0 1 1 10 9l-4-1-5 2zM7 10h10m-10 4h6"/></svg>Fan chat</h2><div id=messages tabindex=0 role=region aria-label="Recent fan messages">Loading messages…</div><form class=row id=chat><input aria-label=Message required maxlength=300 placeholder="Join the conversation"><button class=dark>Send</button></form></section>
+<section id=rank><h2><svg aria-hidden=true viewBox="0 0 24 24"><path d="M6 3h12v5a6 7 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 3v6m-5 0h10"/></svg>Leaderboard</h2><div id=leaders>Loading rankings…</div></section>
 </aside></div></main>
 
-<dialog><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname></label><label>Email<input id=email type=email required></label><label>Password<input id=password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
+<dialog aria-labelledby=heading><form id=auth><h2 class=row><span id=heading>Sign in</span><button type=button id=close aria-label=Close>×</button></h2><label hidden id=display>Display name<input maxlength=40 id=nickname autocomplete=nickname></label><label>Email<input id=email autocomplete=username autofocus type=email required></label><label>Password<input id=password autocomplete=current-password type=password minlength=8 required placeholder="8+ characters"></label><p role=alert id=error></p><div class=row><button class=dark>Continue</button><button type=button id=toggle>Create account</button></div></form></dialog><div role=status id=toast></div>
 <script src="/pwa.js"></script><script src="/voice.js"></script><script src="/scorecard.js"></script><script src="/scoreview.js"></script>
 <script>
 const $=id=>document.getElementById(id), base='/api/matches/demo/',dialog=document.querySelector('dialog')
@@ -44,6 +45,7 @@ async function api(path,data){
  if(!r.ok){if(r.status===401&&session)setUser(null);throw Error(result.error)}
  return result
 }
+dialog.addEventListener('close',()=>{$('password').value='';$('error').textContent=''})
 const voice=setupVoice()
 function setUser(s){
  voice.discard()
@@ -60,6 +62,9 @@ $('login').onclick=()=>{
 $('close').onclick=()=>dialog.close()
 $('toggle').onclick=()=>{
  signup=!signup;$('display').hidden=!signup;$('nickname').required=signup
+ $('password').autocomplete=signup?'new-password':'current-password'
+ $('password').value=''
+ $(signup?'nickname':'email').focus()
  $('heading').textContent=signup?'Create account':'Sign in'
  $('toggle').textContent=signup?'Sign in':'Create account';$('error').textContent=''
 }
@@ -69,29 +74,67 @@ $('auth').onsubmit=async e=>{
  dialog.close();e.target.reset();$('error').textContent=''}catch(err){$('error').textContent=err.message}
 }
 function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
-function chip(b){return node('i',b.result,({4:'four',6:'six',W:'out'})[b.result])}
+function chip(b){
+ const icon=node('i',b.result,({4:'four',6:'six',W:'out'})[b.result])
+ icon.setAttribute('role','img')
+ icon.setAttribute('aria-label',({W:'Wicket',Wd:'Wide',Nb:'No ball',0:'Dot ball',1:'One run'})[b.result]||b.result+' runs')
+ return icon
+}
+let paused=false
+$('pause').onclick=()=>{
+ paused=!paused
+ $('pause').textContent=paused?'Resume score':'Pause score'
+ $('pause').closest('.hero').classList.toggle('paused',paused)
+ $('options').hidden=paused
+ if(paused)$('next').textContent='Resume the score to predict the next over.'
+ else render()
+ notice(paused?'Score and commentary paused. Chat and questions stay live.':'Showing the latest score.')
+}
 function render(){
+ if(paused)return
  const b=balls.at(-1);if(!b)return
+ $('pause').disabled=false
  const india=b.team==='IND'
  $('team').textContent=india?'India':'Australia'
  $('flag').className=india?'':'aus'
  $('flag').textContent=india?'☸':'✦ ⋆'
  $('innings').textContent='Demo • Innings '+b.innings
- $('score').replaceChildren(b.score+'/'+b.wickets,node('small','   '+b.overs+' / 20 ov'))
+ const visible=node('span',b.score+'/'+b.wickets)
+ visible.setAttribute('aria-hidden','true')
+ const overs=node('small',b.overs+' / 20 ov')
+ overs.setAttribute('aria-hidden','true')
+ $('score').replaceChildren(visible,overs,node('span',$('team').textContent+' '+b.score+' runs for '+b.wickets+' wickets after '+Math.floor(b.legalBalls/6)+' overs and '+b.legalBalls%6+' balls','sr'))
  $('details').textContent=b.end?'Innings complete':'Run rate  '+b.runRate.toFixed(2)
  $('total').textContent=b.overRuns+(b.overRuns===1?' run':' runs')
  renderCard(cricket.scorecard(balls))
  $('strip').replaceChildren(...balls.filter(x=>x.innings===b.innings&&x.over===b.over).map(chip))
  next=b.end||b.over===20?{innings:b.innings+1,over:1}:{innings:b.innings,over:b.over+1}
- $('next').textContent='How many runs in over '+next.over+'?'
+ $('next').textContent='Over '+next.over+' · Innings '+next.innings+' — how many runs?'
  highlight()
  $('feed').replaceChildren(...balls.slice(-40).reverse().map(x=>{
- const row=node('div','','entry');row.append(node('small',x.overs),chip(x),node('span',(x.bowler?(x.source==='local-trigram'?x.bowler+' to '+x.batter+' · ':x.bowler+' to '):'')+x.commentary+(x.source==='local-trigram'?' · Local AI':x.source==='groq-cache'?' · AI replay':x.source==='groq'?' · Groq':'')));return row
+ const row=node('div','','entry')
+ const copy=node('div','','delivery')
+ const source={'local-trigram':'Local AI','groq-cache':'AI replay',groq:'Groq'}[x.source]
+ const matchup=x.bowler?x.bowler+' to '+x.batter:''
+ const label=[matchup,source].filter(Boolean).join(' · ')
+ if(label)copy.append(node('div',label,'deliveryMeta'))
+ copy.append(node('span',x.source==='local-trigram'?x.commentary.replace(' ? ',' — '):x.commentary))
+ row.append(node('small',x.overs),chip(x),copy)
+ return row
  }))
 }
 const pickKey=t=>'pick-'+session?.user.id+'-'+t.innings+'-'+t.over
-function highlight(){for(const btn of $('options').children)btn.className=next&&localStorage[pickKey(next)]===btn.textContent?'picked':''}
+function highlight(){
+ const pick=next&&session&&localStorage[pickKey(next)]
+ for(const btn of $('options').children){
+ const selected=pick===btn.textContent
+ btn.classList.toggle('picked',selected)
+ btn.setAttribute('aria-pressed',String(selected))
+ btn.setAttribute('aria-disabled',String(Boolean(pick)))
+ }
+}
 for(const btn of $('options').children)btn.onclick=async()=>{
+ if(btn.getAttribute('aria-disabled')==='true')return notice('Your pick is locked for this over.')
  if(!session)return dialog.showModal()
  try{const p=await api(base+'predictions',{...next,bucket:btn.textContent});localStorage[pickKey(p)]=p.bucket;highlight();notice('Prediction saved')}catch(e){notice(e.message)}
 }
@@ -163,8 +206,8 @@ async function connect(){
  ws.onopen=()=>{
  api(base+'summary').then(r=>showRecap(r.recap)).catch(()=>notice('Recap unavailable'))
  pwa.connected(true)
- api(base+'chat').then(r=>messages(r.messages)).catch(()=>notice('Chat unavailable'))
- api(base+'leaderboard').then(r=>board(r.leaderboard)).catch(()=>notice('Leaderboard unavailable'))
+ api(base+'chat').then(r=>messages(r.messages)).catch(()=>{$('messages').textContent='Chat unavailable. Reload to retry.'})
+ api(base+'leaderboard').then(r=>board(r.leaderboard)).catch(()=>{$('leaders').textContent='Leaderboard unavailable. Reload to retry.'})
  }
  ws.onmessage=e=>{
  alive()
@@ -192,15 +235,22 @@ function selectTab(panel){
  const active=btn.dataset.panel===panel
  btn.classList.toggle('active',active)
  btn.setAttribute('aria-pressed',active)
+ btn.setAttribute('aria-controls',btn.dataset.panel)
  $(btn.dataset.panel).hidden=!active
  btn.onclick=()=>selectTab(btn.dataset.panel)
  }
 }
 function navigation(){
- for(const link of document.querySelectorAll('nav a'))link.classList.toggle('active',link.hash===(location.hash||'#top'))
+ for(const link of document.querySelectorAll('nav a')){
+ const active=link.hash===(location.hash==='#match'?'#top':location.hash||'#top')
+ link.classList.toggle('active',active)
+ if(active)link.setAttribute('aria-current','location')
+ else link.removeAttribute('aria-current')
+ }
 }
 function theme(dark){
  document.documentElement.classList.toggle('night',dark)
+ $('theme').setAttribute('aria-pressed',String(dark))
  $('theme').textContent=dark?'☀':'☾'
  localStorage.theme=dark?'night':'day'
 }

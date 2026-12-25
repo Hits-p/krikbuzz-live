@@ -9,6 +9,7 @@ for(let seq=1;seq<=34560;seq++){
  const line=narrate(ball)
  assert.deepEqual(line,narrate(ball))
  assert.equal(line.source,'local-trigram')
+ assert.ok(line.commentary.includes(' — '))
  assert.match(line.commentary.split(' — ')[0],patterns[result])
  assert.doesNotMatch(line.commentary,/undefined|NaN|BAT|BOWL|SCORE|TOTAL|RUNS|TEAM|OV|\n/)
  if(ball.end)assert.match(line.commentary,/84\/3/)
